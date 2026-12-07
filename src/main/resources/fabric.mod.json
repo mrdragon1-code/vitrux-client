@@ -55,6 +55,7 @@
     "fabricloader": ">=${loader_version}"
   },
   "breaks": {
+    "vexora-client": "*",
     "optifabric": "*",
     "feather": "*",
     "origins": "*",

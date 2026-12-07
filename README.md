@@ -12,7 +12,9 @@ Vitrux is a standalone fork, not a Meteor addon. You do not need Meteor Client, 
 
 1. Create a Fabric profile for Minecraft 26.3 (Fabric Loader 0.19.5 or newer, Java 25).
 2. Put the Vitrux jar from the release into the `mods` folder. It is the only file needed; [Fabric API](https://modrinth.com/mod/fabric-api) is not required, and having it there as well is fine.
-3. In game, press **Right Shift** to open the GUI. The **Seed XRay** and **Base Finder** tabs are in the top bar, and the Discord icon at its end opens the server. Among the module windows, **XRay** holds everything that finds ores, blocks and bases: `seed-xray`, `xray`, `base-finder`, `stash-finder`, `block-esp`, `storage-esp` and `tunnel-esp`.
+3. In game, press **Right Shift** to open the GUI. The **Seed XRay** and **Base Finder** tabs are in the top bar, and the Discord icon at its end opens the server. Among the module windows, **XRay** holds everything that finds ores, blocks and bases: `seed-xray`, `xray`, `base-finder`, `stash-finder`, `block-esp`, `storage-esp`, `tunnel-esp` and `structure-xray`, which draws the walls, stairs, doors and containers of what is built underground.
+
+**Updating from Vexora** (the old name of this client): delete the Vexora jar from `mods` first. Your settings are copied on the first start; keys you had rebound for the GUI and the commands go back to Right Shift and the period key.
 
 ## Included mods
 
