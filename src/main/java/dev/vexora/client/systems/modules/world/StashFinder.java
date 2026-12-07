@@ -328,6 +328,9 @@ public class StashFinder extends Module {
             chunks.clear();
             table.clear();
             tracerPositions.clear();
+
+            flush();
+            if (!isActive()) awaitWrite();
         };
 
         resetTracers.action = () -> {
@@ -381,13 +384,21 @@ public class StashFinder extends Module {
     private void load() {
         // A list still being written may be the very one about to be read
         awaitWrite();
+        Path world = Path.of(VexoraClient.FOLDER.getPath(), "stashes", Utils.getFileWorldName());
+
+        // A list of this world that never reached the disk is newer than the one there: try again, and keep it if needed
+        if (writeFailed && world.equals(folder)) {
+            flush();
+            awaitWrite();
+            if (writeFailed) return;
+        }
         writeFailed = false;
 
         // Nothing of the world left before may be carried into this one
         chunks = new ArrayList<>();
         tracerPositions.clear();
         boolean loaded = false;
-        folder = Path.of(VexoraClient.FOLDER.getPath(), "stashes", Utils.getFileWorldName());
+        folder = world;
         unsaved = false;
         saveTimer = 0;
 
