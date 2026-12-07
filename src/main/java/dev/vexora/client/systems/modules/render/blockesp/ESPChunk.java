@@ -7,15 +7,19 @@ package dev.vexora.client.systems.modules.render.blockesp;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import dev.vexora.client.events.render.Render3DEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 
 import static dev.vexora.client.VexoraClient.mc;
 import static dev.vexora.client.utils.Utils.getRenderDistance;
@@ -91,16 +95,28 @@ public class ESPChunk {
         if (schunk.shouldBeDeleted()) return schunk;
 
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+        Set<Block> wanted = new ReferenceOpenHashSet<>(blocks);
+        Predicate<BlockState> matches = state -> wanted.contains(state.getBlock());
+        Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE);
+        LevelChunkSection[] sections = chunk.getSections();
 
-        for (int x = chunk.getPos().getMinBlockX(); x <= chunk.getPos().getMaxBlockX(); x++) {
-            for (int z = chunk.getPos().getMinBlockZ(); z <= chunk.getPos().getMaxBlockZ(); z++) {
-                int height = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getFirstAvailable(x - chunk.getPos().getMinBlockX(), z - chunk.getPos().getMinBlockZ());
+        for (int i = 0; i < sections.length; i++) {
+            // Most sections hold none of the blocks: their palette tells without reading them
+            LevelChunkSection section = sections[i];
+            if (!section.maybeHas(matches)) continue;
 
-                for (int y = mc.level.getMinY(); y < height; y++) {
-                    blockPos.set(x, y, z);
-                    BlockState bs = chunk.getBlockState(blockPos);
+            int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
 
-                    if (blocks.contains(bs.getBlock())) schunk.add(blockPos, false);
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    int height = surface.getFirstAvailable(x, z);
+
+                    for (int y = 0; y < 16 && bottom + y < height; y++) {
+                        if (!matches.test(section.getBlockState(x, y, z))) continue;
+
+                        blockPos.set(chunk.getPos().getMinBlockX() + x, bottom + y, chunk.getPos().getMinBlockZ() + z);
+                        schunk.add(blockPos, false);
+                    }
                 }
             }
         }

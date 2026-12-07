@@ -93,13 +93,24 @@ public class VoidESP extends Module {
 
     private final Pool<Void> voidHolePool = new Pool<>(Void::new);
     private final List<Void> voidHoles = new ArrayList<>();
+    private int untilScan;
 
     public VoidESP() {
         super(Categories.Render, "void-esp", "Renders holes in bedrock layers that lead to the void.");
     }
 
+    @Override
+    public void onActivate() {
+        untilScan = 0;
+    }
+
     @EventHandler
     private void onTick(TickEvent.Post event) {
+        // Bedrock does not move: twice a second is enough, and the scan reads thousands of columns
+        if (untilScan-- > 0) return;
+        untilScan = 9;
+
+        voidHolePool.freeAll(voidHoles);
         voidHoles.clear();
         if (mc.level.dimensionTypeRegistration().is(BuiltinDimensionTypes.END)) return;
 

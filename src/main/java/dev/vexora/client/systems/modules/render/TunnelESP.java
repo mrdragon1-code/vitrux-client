@@ -34,8 +34,14 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
 public class TunnelESP extends Module {
-    private static final BlockPos.MutableBlockPos BP = new BlockPos.MutableBlockPos();
+    /** Chunks handed to the scan threads and not finished yet, at most. */
+    private static final int MAX_PENDING = 16;
     private static final Direction[] DIRECTIONS = {Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.WEST};
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -77,6 +83,8 @@ public class TunnelESP extends Module {
     );
 
     private final Long2ObjectMap<TChunk> chunks = new Long2ObjectOpenHashMap<>();
+    private final AtomicInteger pending = new AtomicInteger();
+    private final List<ChunkAccess> missing = new ArrayList<>();
 
     public TunnelESP() {
         super(Categories.XRay, "tunnel-esp", "Highlights tunnels.");
@@ -84,7 +92,9 @@ public class TunnelESP extends Module {
 
     @Override
     public void onDeactivate() {
-        chunks.clear();
+        synchronized (chunks) {
+            chunks.clear();
+        }
     }
 
     private static int pack(int x, int y, int z) {
@@ -106,6 +116,7 @@ public class TunnelESP extends Module {
     private void searchChunk(ChunkAccess chunk, TChunk tChunk) {
         // Prepare variables
         Context ctx = new Context();
+        if (ctx.world == null) return;
         IntSet set = new IntOpenHashSet();
 
         int startX = chunk.getPos().getMinBlockX();
@@ -119,7 +130,7 @@ public class TunnelESP extends Module {
             for (int z = startZ; z <= endZ; z++) {
                 int height = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getFirstAvailable(x - startX, z - startZ);
 
-                for (short y = (short) mc.level.getMinY(); y < height; y++) {
+                for (short y = (short) ctx.world.getMinY(); y < height; y++) {
                     if (isTunnel(ctx, x, y, z)) set.add(pack(x - startX, y, z - startZ));
                 }
             }
@@ -183,7 +194,7 @@ public class TunnelESP extends Module {
         if (state.isAir()) return false;
         if (!state.getFluidState().isEmpty()) return false;
 
-        return !state.getCollisionShape(mc.level, BP.set(x, y, z)).isEmpty();
+        return !state.getCollisionShape(ctx.world, ctx.pos.set(x, y, z)).isEmpty();
     }
 
     private boolean canWalkThrough(Context ctx, int x, int y, int z) {
@@ -192,7 +203,7 @@ public class TunnelESP extends Module {
         if (state.isAir()) return true;
         if (!state.getFluidState().isEmpty()) return false;
 
-        return state.getCollisionShape(mc.level, BP.set(x, y, z)).isEmpty();
+        return state.getCollisionShape(ctx.world, ctx.pos.set(x, y, z)).isEmpty();
     }
 
     private boolean canWalkIn(Context ctx, int x, int y, int z) {
@@ -206,22 +217,37 @@ public class TunnelESP extends Module {
     private void onTick(TickEvent.Post event) {
         synchronized (chunks) {
             for (TChunk tChunk : chunks.values()) tChunk.marked = false;
-            int added = 0;
+            missing.clear();
 
             for (ChunkAccess chunk : Utils.chunks(true)) {
-                long key = ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z());
+                TChunk known = chunks.get(ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z()));
 
-                if (chunks.containsKey(key)) chunks.get(key).marked = true;
-                else if (added < 48) {
-                    TChunk tChunk = new TChunk(chunk.getPos().x(), chunk.getPos().z());
-                    chunks.put(tChunk.getKey(), tChunk);
-
-                    VexoraExecutor.execute(() -> searchChunk(chunk, tChunk));
-                    added++;
-                }
+                if (known != null) known.marked = true;
+                else missing.add(chunk);
             }
 
             chunks.values().removeIf(tChunk -> !tChunk.marked);
+
+            int free = MAX_PENDING - pending.get();
+            if (free <= 0 || missing.isEmpty()) return;
+
+            // The nearest chunks first
+            ChunkPos centre = mc.player.chunkPosition();
+            missing.sort(Comparator.comparingInt(chunk -> chunk.getPos().distanceSquared(centre)));
+
+            for (ChunkAccess chunk : missing.subList(0, Math.min(free, missing.size()))) {
+                TChunk tChunk = new TChunk(chunk.getPos().x(), chunk.getPos().z());
+                chunks.put(tChunk.getKey(), tChunk);
+
+                pending.incrementAndGet();
+                VexoraExecutor.scan(() -> {
+                    try {
+                        searchChunk(chunk, tChunk);
+                    } finally {
+                        pending.decrementAndGet();
+                    }
+                });
+            }
         }
     }
 
@@ -254,7 +280,7 @@ public class TunnelESP extends Module {
 
     private class TChunk {
         private final int x, z;
-        public IntSet positions;
+        public volatile IntSet positions;
 
         public boolean marked;
 
@@ -298,6 +324,7 @@ public class TunnelESP extends Module {
 
     private static class Context {
         private final Level world;
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         private ChunkAccess lastChunk;
 

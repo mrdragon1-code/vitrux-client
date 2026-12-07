@@ -28,6 +28,7 @@ import dev.vexora.client.systems.modules.Module;
 import dev.vexora.client.utils.Utils;
 import dev.vexora.client.utils.misc.Keybind;
 import dev.vexora.client.utils.misc.text.RunnableClickEvent;
+import dev.vexora.client.utils.network.VexoraExecutor;
 import dev.vexora.client.utils.player.ChatUtils;
 import dev.vexora.client.utils.render.VexoraToast;
 import dev.vexora.client.utils.render.RenderUtils;
@@ -52,7 +53,12 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.ObjIntConsumer;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
@@ -201,6 +207,11 @@ public class StashFinder extends Module {
     private final Map<ChunkPos, Vec3> tracerPositions = new HashMap<>();
     public List<Chunk> chunks = new ArrayList<>();
 
+    /** Where the list of the world it was loaded in is saved, or null before the first load. */
+    private Path folder;
+    private boolean unsaved;
+    private int saveTimer;
+
     public StashFinder() {
         super(Categories.XRay, "stash-finder", "Searches loaded chunks for storage blocks. Saves to <your minecraft folder>/vexora-client");
     }
@@ -210,8 +221,17 @@ public class StashFinder extends Module {
         load();
     }
 
+    @Override
+    public void onDeactivate() {
+        // Also runs when the world is left or the game closes: wait, or the last finds are lost
+        if (unsaved) flush(true);
+    }
+
     @EventHandler
     private void onTick(TickEvent.Post event) {
+        // Travelling finds chunk after chunk: write the list every few seconds, not at each of them
+        if (unsaved && ++saveTimer >= 100) flush(false);
+
         if (!clearTracesBind.get().isPressed()) return;
         tracerPositions.clear();
     }
@@ -261,8 +281,7 @@ public class StashFinder extends Module {
                 tracerPositions.put(chunk.chunkPos, new Vec3(chunk.chunkPos.getMiddleBlockX(), y, chunk.chunkPos.getMiddleBlockZ()));
             }
 
-            saveJson();
-            saveCsv();
+            unsaved = true;
 
             if (sendNotifications.get() && (!chunk.equals(prevChunk) || !chunk.countsEqual(prevChunk))) {
                 switch (notificationMode.get()) {
@@ -342,8 +361,7 @@ public class StashFinder extends Module {
                     table.clear();
                     fillTable(theme, table);
 
-                    saveJson();
-                    saveCsv();
+                    flush(false);
                 }
             };
 
@@ -356,9 +374,12 @@ public class StashFinder extends Module {
         chunks = new ArrayList<>();
         tracerPositions.clear();
         boolean loaded = false;
+        folder = Path.of(VexoraClient.FOLDER.getPath(), "stashes", Utils.getFileWorldName());
+        unsaved = false;
+        saveTimer = 0;
 
         // Try to load json
-        Path jsonFile = getJsonFile();
+        Path jsonFile = folder.resolve("stashes.json");
         if (Files.exists(jsonFile)) {
             try (BufferedReader reader = Files.newBufferedReader(jsonFile)) {
                 chunks = GSON.fromJson(reader, new TypeToken<List<Chunk>>() {
@@ -370,7 +391,7 @@ public class StashFinder extends Module {
         }
 
         // Try to load csv
-        Path csvFile = getCsvFile();
+        Path csvFile = folder.resolve("stashes.csv");
         if (!loaded && Files.exists(csvFile)) {
             try (BufferedReader reader = Files.newBufferedReader(csvFile)) {
                 reader.readLine(); // Skip header
@@ -396,43 +417,49 @@ public class StashFinder extends Module {
         }
     }
 
-    private void saveCsv() {
-        try {
-            Path csvFile = getCsvFile();
-            Files.createDirectories(csvFile.getParent());
-            try (BufferedWriter writer = Files.newBufferedWriter(csvFile)) {
-                String header = CSV_FIELDS.stream()
-                    .map(CsvField::name)
-                    .collect(Collectors.joining(","));
-                writer.write(header);
-                writer.newLine();
-                for (Chunk chunk : chunks) {
-                    chunk.write(writer);
-                }
+    private void flush(boolean wait) {
+        if (folder == null) return;
+        unsaved = false;
+        saveTimer = 0;
+
+        // The entries are not changed once found, so a copy of the list is enough
+        List<Chunk> snapshot = new ArrayList<>(chunks);
+        Path target = folder;
+        Future<?> done = VexoraExecutor.write(() -> {
+            try {
+                Files.createDirectories(target);
+                save(target.resolve("stashes.json"), writer -> GSON.toJson(snapshot, writer));
+                save(target.resolve("stashes.csv"), writer -> {
+                    writer.write(CSV_FIELDS.stream().map(CsvField::name).collect(Collectors.joining(",")));
+                    writer.newLine();
+                    for (Chunk chunk : snapshot) chunk.write(writer);
+                });
+            } catch (IOException e) {
+                VexoraClient.LOG.error("Error while writing the stash list", e);
             }
-        } catch (IOException e) {
-            VexoraClient.LOG.error("Error while writing the stash list to csv", e);
+        });
+
+        if (!wait) return;
+        try {
+            done.get(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            VexoraClient.LOG.error("The stash list was not written in time", e);
         }
     }
 
-    private void saveJson() {
-        try {
-            Path jsonFile = getJsonFile();
-            Files.createDirectories(jsonFile.getParent());
-            try (BufferedWriter writer = Files.newBufferedWriter(jsonFile)) {
-                GSON.toJson(chunks, writer);
-            }
-        } catch (IOException e) {
-            VexoraClient.LOG.error("Error while writing the stash list to json", e);
+    /** Writes next to the file and then replaces it, so that a game that dies in the middle leaves the old list. */
+    private static void save(Path file, Content content) throws IOException {
+        Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+        try (BufferedWriter writer = Files.newBufferedWriter(temporary)) {
+            content.write(writer);
         }
+        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    private Path getJsonFile() {
-        return Path.of(VexoraClient.FOLDER.getPath(), "stashes", Utils.getFileWorldName(), "stashes.json");
-    }
-
-    private Path getCsvFile() {
-        return Path.of(VexoraClient.FOLDER.getPath(), "stashes", Utils.getFileWorldName(), "stashes.csv");
+    private interface Content {
+        void write(BufferedWriter writer) throws IOException;
     }
 
     @Override

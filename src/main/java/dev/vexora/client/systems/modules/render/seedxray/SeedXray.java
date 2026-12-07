@@ -264,6 +264,13 @@ public class SeedXray extends Module {
     private @Nullable Dimension activeDimension;
     private OptionalLong activeSeed = OptionalLong.empty();
     private volatile List<Mark> marks = List.of();
+
+    private static final int FIRST_CHECKS_PER_REFRESH = 32;
+    private static final long INFO_NANOS = 100_000_000L;
+    private @Nullable String infoText;
+    private long infoTime;
+    private long hashedSeed, seedHash;
+    private boolean seedHashed;
     private volatile Map<OreCategory, Integer> counts = Map.of();
     private volatile @Nullable Mark nearest;
     private final Map<OreCategory, Color[]> palette = new EnumMap<>(OreCategory.class);
@@ -346,6 +353,7 @@ public class SeedXray extends Module {
         worker = Executors.newSingleThreadExecutor(task -> {
             Thread thread = new Thread(task, "Vexora SeedXray");
             thread.setDaemon(true);
+            thread.setPriority(Thread.NORM_PRIORITY - 2); // the game's frames come first
             return thread;
         });
         warnedNoSeed = false;
@@ -370,6 +378,7 @@ public class SeedXray extends Module {
         recheck.clear();
         marks = List.of();
         counts = Map.of();
+        infoText = null;
         nearest = null;
         alerted.clear();
         taken.clear();
@@ -519,7 +528,7 @@ public class SeedXray extends Module {
         tickCounter++;
         if (tickCounter % SCAN_INTERVAL_TICKS == 0) schedule(level, dimension, resolved.getAsLong());
         recheckSome(level);
-        if (tickCounter % REFRESH_INTERVAL_TICKS == 0) refreshMarks(level);
+        if (tickCounter % REFRESH_INTERVAL_TICKS == 0) refreshMarks(level, FIRST_CHECKS_PER_REFRESH);
     }
 
     // Automatic seed detection
@@ -1033,7 +1042,7 @@ public class SeedXray extends Module {
 
     /** Recomputes the marks right away instead of waiting for the next refresh, e.g. after the materials changed. */
     public void refreshNow() {
-        if (isActive() && Utils.canUpdate() && mc.level != null) refreshMarks(mc.level);
+        if (isActive() && Utils.canUpdate() && mc.level != null) refreshMarks(mc.level, Integer.MAX_VALUE);
     }
 
     /**
@@ -1119,7 +1128,8 @@ public class SeedXray extends Module {
         }
     }
 
-    private void refreshMarks(ClientLevel level) {
+    /** @param firstChecks how many chunks not read yet may be read now; the rest follow, a few each tick */
+    private void refreshMarks(ClientLevel level, int firstChecks) {
         palette.clear();
         for (OreCategory category : OreCategory.values()) {
             Color line = new Color(materialColor.get(category).get());
@@ -1152,7 +1162,12 @@ public class SeedXray extends Module {
             if (Math.abs(ChunkPos.getX(key) - center.x()) > range || Math.abs(ChunkPos.getZ(key) - center.z()) > range) continue;
 
             ChunkResult result = chunk.getValue();
-            if (result.standing == null) result.standing = check(level, result);
+            if (result.standing == null) {
+                // Reading every new chunk in one frame is a hitch when many arrive at once
+                if (firstChecks <= 0) continue;
+                firstChecks--;
+                result.standing = check(level, result);
+            }
 
             for (Standing ore : result.standing) {
                 if (!isShownMaterial(ore.category()) || (ore.visible() && !includeVisible)) continue;
@@ -1411,8 +1426,16 @@ public class SeedXray extends Module {
      * seed is right with certainty. A different value only means "wrong seed or the server hides the hash".
      */
     private boolean hashMatches() {
-        return activeSeed.isPresent() && mc.level != null
-            && mc.level.getBiomeManager().biomeZoomSeed == BiomeManager.obfuscateSeed(activeSeed.getAsLong());
+        if (activeSeed.isEmpty() || mc.level == null) return false;
+
+        // The hash is a SHA-256, and this is asked several times a frame
+        long current = activeSeed.getAsLong();
+        if (!seedHashed || hashedSeed != current) {
+            seedHash = BiomeManager.obfuscateSeed(current);
+            hashedSeed = current;
+            seedHashed = true;
+        }
+        return mc.level.getBiomeManager().biomeZoomSeed == seedHash;
     }
 
     /** What the HUD shows; every field is read from the render thread, so the snapshot is immutable. */
@@ -1438,8 +1461,18 @@ public class SeedXray extends Module {
         return new HudSnapshot(true, status == null ? "" : status, rgb, simulation.results.size(), simulation.pending.size(), shown, closestCategory, distance);
     }
 
+    /** The HUD asks for the status many times a frame: work it out ten times a second. */
     @Override
     public String getInfoString() {
+        long now = System.nanoTime();
+        if (infoText == null || now - infoTime > INFO_NANOS) {
+            infoText = describeSeed();
+            infoTime = now;
+        }
+        return infoText;
+    }
+
+    private String describeSeed() {
         if (activeDimension == Dimension.End) return "no ores";
         if (simulation.lastError != null) return "error";
         if (hashMatches()) return "seed verified";
