@@ -8,6 +8,7 @@ Vexora Client is a modified version of [Meteor Client](https://github.com/Meteor
 
 | Component | Author | License |
 | --- | --- | --- |
+| [Sodium](https://github.com/CaffeineMC/sodium) | JellySquid and contributors | PolyForm Shield 1.0.0 |
 | [FerriteCore](https://github.com/malte0811/FerriteCore) | malte0811 | MIT |
 | [spark](https://github.com/lucko/spark) | lucko | GPL-3.0 |
 | [Lithium](https://github.com/CaffeineMC/lithium-fabric) | JellySquid, 2No2Name and contributors | LGPL-3.0 |
@@ -28,6 +29,8 @@ Vexora Client is a modified version of [Meteor Client](https://github.com/Meteor
 | [Reflections](https://github.com/ronmamo/reflections) | ronmamo | Apache-2.0 (chosen) |
 
 The license texts ship inside the jar, in `assets/vexora-client/licenses/` and next to the fonts. `THIRD-PARTY.txt` there links the source of the GPL and LGPL components at the included version.
+
+Sodium is not under a free software licence: the PolyForm Shield License allows passing it on, but not for a product that competes with it. Its terms are at <https://polyformproject.org/licenses/shield/1.0.0> and ship in the jar. Anyone who passes the Vexora jar on is bound by them for the Sodium part.
 
 ## Fonts
 

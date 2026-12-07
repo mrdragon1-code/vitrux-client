@@ -20,6 +20,9 @@ fabric-permissions-api 0.7.0, inside spark - https://github.com/lucko/fabric-per
 
 Other libraries
 
+Sodium 0.9.3, PolyForm Shield License 1.0.0, https://polyformproject.org/licenses/shield/1.0.0
+    (PolyForm-Shield-1.0.0.md next to this file) - source: https://github.com/CaffeineMC/sodium
+    Brings its own copies of some Fabric API modules, Apache-2.0.
 spark 1.10.187, GPL-3.0 - source: https://github.com/lucko/spark/tree/4188f0c905
 Lithium 0.26.4, LGPL-3.0 - source: https://github.com/CaffeineMC/lithium/tree/mc26.3-0.26.4
 ImmediatelyFast 1.17.1, LGPL-3.0-or-later - source: https://github.com/RaphiMC/ImmediatelyFast/tree/v1.17.1

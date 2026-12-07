@@ -33,7 +33,7 @@ import java.util.stream.Stream;
  */
 public final class MixinAuditHarness {
     /** Packages of mods Vexora adapts to but does not bring along: their classes are not there to be loaded. */
-    private static final Set<String> NOT_BUNDLED = Set.of("baritone.", "com.metallum.", "net.caffeinemc.mods.sodium.", "net.fabricmc.fabric.impl.client.indigo.");
+    private static final Set<String> NOT_BUNDLED = Set.of("baritone.", "com.metallum.", "net.fabricmc.fabric.impl.client.indigo.");
 
     private MixinAuditHarness() {
     }
