@@ -188,6 +188,9 @@ public class StructureXray extends Module {
         VitruxExecutor.scan(() -> {
             try {
                 search(chunk, needed, found);
+            } catch (RuntimeException e) {
+                // The game changed the chunk while it was being read: read it again
+                found.stale = true;
             } finally {
                 found.reading = false;
                 pending.decrementAndGet();
@@ -415,7 +418,8 @@ public class StructureXray extends Module {
         private volatile Long2ShortMap blocks;
         private volatile int markers;
         private volatile boolean reading;
-        private boolean stale, loaded;
+        private volatile boolean stale;
+        private boolean loaded;
         private int hidden;
     }
 }

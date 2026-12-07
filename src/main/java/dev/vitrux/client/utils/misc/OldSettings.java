@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +24,7 @@ import java.util.stream.Stream;
 public final class OldSettings {
     private static final String OLD_FOLDER = "vexora-client";
     /** Files and folders whose content the client names things in. Lists of friends, accounts and the like are not touched. */
-    private static final List<String> RENAMED = List.of("config.nbt", "hud.nbt", "modules.nbt", "gui", "profiles");
+    private static final List<String> RENAMED = List.of("config.nbt", "hud.nbt", "modules.nbt", "profiles.nbt", "gui", "profiles");
 
     private OldSettings() {
     }
@@ -39,8 +40,10 @@ public final class OldSettings {
                 copy(old, partial);
                 Files.move(partial, folder, StandardCopyOption.ATOMIC_MOVE);
                 log.info("Settings of Vexora copied to {}", folder);
-            } catch (IOException e) {
+            } catch (IOException | UncheckedIOException e) {
+                // Played from the old folder this time: an empty new one would end the copy from being tried again
                 log.error("The settings of Vexora could not be copied from {}", old, e);
+                return old.toFile();
             }
         }
 
