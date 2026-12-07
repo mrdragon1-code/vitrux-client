@@ -541,6 +541,7 @@ public class Modules extends System<Modules> {
         add(new Trail());
         add(new Trajectories());
         add(new TunnelESP());
+        add(new StructureXray());
         add(new VoidESP());
         add(new WallHack());
         add(new WaypointsModule());
