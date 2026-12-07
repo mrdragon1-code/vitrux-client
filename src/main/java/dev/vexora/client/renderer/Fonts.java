@@ -20,21 +20,21 @@ import dev.vexora.client.utils.render.FontUtils;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static dev.vexora.client.VexoraClient.mc;
 
 public class Fonts {
     public static final String[] BUILTIN_FONTS = {"JetBrains Mono", "Comfortaa", "Rajdhani Medium", "Nunito"};
-    /** The face of window titles. It goes with the default font and cannot be picked on its own. */
-    private static final String TITLE_FONT = "Fredoka";
-
     public static String DEFAULT_FONT_FAMILY;
     public static FontFace DEFAULT_FONT;
 
     public static final List<FontFamily> FONT_FAMILIES = new ArrayList<>();
     public static CustomTextRenderer RENDERER;
-    private static CustomTextRenderer titleRenderer;
+    /** Faces the styles of the GUI bring with them, made when first asked for. A face that cannot be read maps to null. */
+    private static final Map<String, CustomTextRenderer> STYLE_RENDERERS = new HashMap<>();
 
     private Fonts() {
     }
@@ -61,8 +61,6 @@ public class Fonts {
 
         DEFAULT_FONT_FAMILY = defaultInfo.family();
         DEFAULT_FONT = getFamily(DEFAULT_FONT_FAMILY).get(FontInfo.Type.Regular);
-
-        loadTitleFont();
 
         Config config = Config.get();
         load(config != null ? config.font.get() : DEFAULT_FONT);
@@ -91,22 +89,27 @@ public class Fonts {
         }
     }
 
-    /** The renderer of titles, or null when the player picked a font of their own, which titles then use too. */
-    public static CustomTextRenderer titleRenderer() {
+    /** True while the player keeps the default font; a font of their own is used everywhere. */
+    public static boolean usingDefault() {
         // Compared by name: a reload makes new face objects, while the renderer and the setting may keep the old one
-        return RENDERER != null && RENDERER.fontFace.info.equals(DEFAULT_FONT.info) ? titleRenderer : null;
+        return RENDERER != null && RENDERER.fontFace.info.equals(DEFAULT_FONT.info);
     }
 
-    private static void loadTitleFont() {
-        if (titleRenderer != null) return;
+    /** The renderer of a face that ships with the client, or null if it cannot be read. Call on the render thread. */
+    public static CustomTextRenderer builtinRenderer(String name) {
+        if (!STYLE_RENDERERS.containsKey(name)) STYLE_RENDERERS.put(name, createBuiltin(name));
+        return STYLE_RENDERERS.get(name);
+    }
 
-        FontInfo info = FontUtils.getBuiltinFontInfo(TITLE_FONT);
-        if (info == null) return;
+    private static CustomTextRenderer createBuiltin(String name) {
+        FontInfo info = FontUtils.getBuiltinFontInfo(name);
+        if (info == null) return null;
 
         try {
-            titleRenderer = new CustomTextRenderer(new BuiltinFontFace(info, TITLE_FONT));
+            return new CustomTextRenderer(new BuiltinFontFace(info, name));
         } catch (Exception e) {
-            VexoraClient.LOG.error("Failed to load the title font", e);
+            VexoraClient.LOG.error("Failed to load the font {}", name, e);
+            return null;
         }
     }
 

@@ -7,6 +7,7 @@ package dev.vexora.client.gui.themes.vexora.widgets;
 
 import dev.vexora.client.gui.VexoraParticles;
 import dev.vexora.client.gui.renderer.GuiRenderer;
+import dev.vexora.client.gui.themes.vexora.VexoraDecor;
 import dev.vexora.client.gui.themes.vexora.VexoraGuiTheme;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
 import dev.vexora.client.gui.utils.AlignmentX;
@@ -22,8 +23,9 @@ import static dev.vexora.client.VexoraClient.mc;
 
 /** A module in a list: its name, and a switch that shows whether it is on. */
 public class WVexoraModule extends WPressable implements VexoraWidget {
-    // Size of the switch, its knob, the room between it and the name, and how far the knob draws out, before scaling
-    private static final double SWITCH_WIDTH = 28, SWITCH_HEIGHT = 16, KNOB = 12, GAP = 8, STRETCH = 4;
+    // Size of the switch, its knob, the room between it and the name, how far the knob draws out and the room of the
+    // mark left of the name, before scaling
+    private static final double SWITCH_WIDTH = 28, SWITCH_HEIGHT = 16, KNOB = 12, GAP = 8, STRETCH = 4, MARK = 8;
 
     // Shapes copy their colour as they are queued, so one of each is enough for all the rows
     private static final Color ROW = new Color(), EDGE = new Color(), TRACK = new Color(), FACE = new Color(), DARK = new Color();
@@ -54,9 +56,10 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
     protected void onCalculateSize() {
         double pad = pad();
 
-        if (titleWidth == 0) titleWidth = theme.textWidth(title);
+        // Measured at every layout: the face changes with the style
+        titleWidth = theme.textWidth(title);
 
-        width = pad * 2 + titleWidth + theme.scale(GAP + SWITCH_WIDTH) + pad * 2;
+        width = pad * 2 + theme.scale(MARK) + titleWidth + theme.scale(GAP + SWITCH_WIDTH) + pad * 2;
         height = pad + theme.textHeight() + pad;
     }
 
@@ -88,7 +91,9 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
 
         renderSwitch(renderer, switchX, switchY, switchWidth, switchHeight);
 
-        double textX = x + pad * 2;
+        VexoraDecor.marker(renderer, theme, x + pad + theme.scale(2), y, height, switched);
+
+        double textX = x + pad * 2 + theme.scale(MARK);
         double room = switchX - theme.scale(GAP) - textX;
 
         if (theme.moduleAlignment.get() == AlignmentX.Center) textX += room / 2 - titleWidth / 2;
@@ -102,8 +107,7 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
 
     private void renderSwitch(GuiRenderer renderer, double x, double y, double width, double height) {
         VexoraGuiTheme theme = theme();
-        boolean round = theme.cornerRadius() > 0;
-        double radius = round ? height / 2 : 0;
+        double radius = VexoraDecor.switchRadius(theme, height);
 
         Animation.mix(EDGE, theme.outlineColor.get(false, true, true), theme.accentColor.get(), switched);
         renderer.roundedQuad(x, y, width, height, radius, Renderer2D.ALL, Animation.mix(TRACK, theme.sliderRight.get(), theme.accentColor.get(), switched));
@@ -117,6 +121,6 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
 
         DARK.set(theme.backgroundColor.get());
         DARK.a = 255;
-        renderer.roundedQuad(knobX, y + margin, length, knob, round ? knob / 2 : 0, Renderer2D.ALL, Animation.mix(FACE, theme.textSecondaryColor.get(), DARK, switched));
+        VexoraDecor.knob(renderer, theme, knobX, y + margin, length, knob, switched, Animation.mix(FACE, theme.textSecondaryColor.get(), DARK, switched));
     }
 }

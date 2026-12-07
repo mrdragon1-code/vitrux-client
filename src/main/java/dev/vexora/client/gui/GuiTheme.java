@@ -70,6 +70,11 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
         return 0;
     }
 
+    /** Shapes and ornaments of the theme. */
+    public VexoraSkin skin() {
+        return VexoraSkin.Plain;
+    }
+
     // Widgets
 
     public abstract WWindow window(WWidget icon, String title);

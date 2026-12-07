@@ -30,7 +30,16 @@ The jar brings these with it, so there is nothing else to install for them. If a
 
 ## Styles
 
-Vexora comes with three looks and its own artwork: **Ink Gold**, **Night Teal** (default) and **Slate Red**. A style paints the game's menus (artwork, buttons, sliders, checkboxes and tabs), the backdrop and windows of the Vexora GUI and the GUI colors. Pick it with the **Theme** button at the bottom of Minecraft's **Options** screen or with the `style` setting in the Config tab. Colors you changed yourself are kept, and the *Vexora Mono* theme stays black and white. The **Vexora GUI** button next to it opens the GUI, with or without a world. On the title screen the Discord icon beside the small buttons opens the Vexora server. Switch off `vexora-main-menu` to get the vanilla menus back.
+Vexora comes with four looks, each with its own artwork, shapes and motion:
+
+| Style | Idea | In the GUI |
+|---|---|---|
+| **Sakura** (default) | blossom viewing, soft and cute | round windows with little ears, bows, flower switches, hearts, falling petals |
+| **Ink Gold** | a master's study, mended with gold | nearly square, gold hairlines and corner flourishes, EB Garamond titles, gold dust |
+| **Night Teal** | a night aquarium | pills with a glowing edge, waves, Comfortaa, rising bubbles |
+| **Slate Red** | a tidy workshop | cut corners, a red tab, notched sliders, Rajdhani and JetBrains Mono, quick motion |
+
+A style paints the game's menus (artwork, buttons, sliders, checkboxes and tabs) and the Vexora GUI. Pick it with the **Theme** button at the bottom of Minecraft's **Options** screen or with the `style` setting in the Config tab. Colors you changed yourself are kept, a font you picked replaces the faces of the styles, and the *Vexora Mono* theme stays black and white. The **Vexora GUI** button next to it opens the GUI, with or without a world. On the title screen the Discord icon beside the small buttons opens the Vexora server. Switch off `vexora-main-menu` to get the vanilla menus back.
 
 ## Discord presence
 

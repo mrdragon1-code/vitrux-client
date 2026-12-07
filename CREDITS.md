@@ -40,6 +40,7 @@ Sodium is not under a free software licence: the PolyForm Shield License allows 
 | Fredoka (static instance, weight 500, of the variable font) | SIL Open Font License 1.1 |
 | Rajdhani | SIL Open Font License 1.1 |
 | Comfortaa | SIL Open Font License 1.1 |
+| EB Garamond (variable font, used at its regular weight) | SIL Open Font License 1.1 |
 | JetBrains Mono | Apache-2.0 |
 
 ## Images

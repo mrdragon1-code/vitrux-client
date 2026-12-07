@@ -103,7 +103,11 @@ public class GuiThemes {
 
     /** Gives the selected theme the colours of a style. Does nothing before a theme is selected. */
     public static void applyStyle(VexoraStyle style) {
-        if (theme instanceof VexoraGuiTheme vexora) vexora.applyStyle(style);
+        if (theme instanceof VexoraGuiTheme vexora) {
+            vexora.applyStyle(style);
+            // A style brings its own faces and corners: lay the open screen out again
+            if (dev.vexora.client.VexoraClient.mc.gui.screen() instanceof WidgetScreen screen) screen.invalidate();
+        }
     }
 
     public static GuiTheme get() {

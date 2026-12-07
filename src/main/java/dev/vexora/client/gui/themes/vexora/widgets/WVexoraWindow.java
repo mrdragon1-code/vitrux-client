@@ -6,6 +6,7 @@
 package dev.vexora.client.gui.themes.vexora.widgets;
 
 import dev.vexora.client.gui.renderer.GuiRenderer;
+import dev.vexora.client.gui.themes.vexora.VexoraDecor;
 import dev.vexora.client.gui.themes.vexora.VexoraGuiTheme;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
 import dev.vexora.client.gui.widgets.WWidget;
@@ -31,6 +32,7 @@ public class WVexoraWindow extends WWindow implements VexoraWidget {
         // A layer for each window, so the texts of one underneath do not show through it
         renderer.newLayer();
         renderer.shadow(x, y, width, visibleHeight(), theme().windowRadius(), Renderer2D.ALL);
+        VexoraDecor.frame(renderer, theme(), x, y, width, visibleHeight());
     }
 
     @Override
@@ -59,7 +61,7 @@ public class WVexoraWindow extends WWindow implements VexoraWidget {
             renderer.roundedQuad(x, y, width, height, theme.windowRadius(), animProgress > 0 ? Renderer2D.TOP : Renderer2D.ALL,
                 new Color((int) (head.r * shade), (int) (head.g * shade), (int) (head.b * shade), head.a));
 
-            if (animProgress > 0) renderer.quad(x, y + height - theme.scale(1), width, theme.scale(1), theme.accentColor.get());
+            VexoraDecor.header(renderer, theme, x, y, width, height, theme.textWidth(title, title.length(), true), animProgress);
         }
     }
 }

@@ -30,7 +30,8 @@ public class Renderer2D {
     private static final double[][] DIRECTIONS = new double[MAX_SEGMENTS + 1][];
 
     static {
-        for (int segments = MIN_SEGMENTS; segments <= MAX_SEGMENTS; segments++) {
+        // One segment cuts the corner straight
+        for (int segments = 1; segments <= MAX_SEGMENTS; segments++) {
             double[] directions = new double[4 * (segments + 1) * 2];
             double[] from = {0, 270, 180, 90}; // 0 points up and 90 to the right
 
@@ -45,6 +46,9 @@ public class Renderer2D {
             DIRECTIONS[segments] = directions;
         }
     }
+
+    /** Rounded shapes get corners cut straight instead. */
+    public boolean notched;
 
     private final Outline outer = new Outline(), inner = new Outline();
     private final int[] bandFrom = new int[MAX_POINTS], bandTo = new int[MAX_POINTS];
@@ -288,7 +292,8 @@ public class Renderer2D {
         return triangles.color(blend).next();
     }
 
-    private static int segments(double radius) {
+    private int segments(double radius) {
+        if (notched) return 1;
         return Math.max(MIN_SEGMENTS, Math.min(MAX_SEGMENTS, (int) Math.ceil(radius / 2)));
     }
 

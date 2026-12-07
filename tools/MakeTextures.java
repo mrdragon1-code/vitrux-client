@@ -38,21 +38,33 @@ public class MakeTextures {
         sprites.mkdirs();
         save(scaled(ImageIO.read(new File(assets, "textures/icons/gui/discord.png")), 30), sprites, "discord.png");
 
-        // The petal of the Sakura style, white so that it takes any colour
-        save(petalIcon(), new File(assets, "textures/icons/gui"), "petal.png");
+        // The ornaments of the styles, white so that they take any colour
+        sprites(new File(assets, "textures/icons/gui"));
+
+        Font fredoka = face(assets, "Fredoka"), garamond = face(assets, "EBGaramond"), comfortaa = face(assets, "Comfortaa");
 
         for (Style style : STYLES) {
             File folder = new File(assets, "textures/themes/" + style.id());
             folder.mkdirs();
             save(background(style, rajdhani), folder, "background.png");
             save(ring(style), folder, "ring.png");
-            save(style.id().equals("sakura") ? blossomPanel(style) : panel(style), folder, "panel.png");
-            save(wordmark(style, rajdhani), folder, "wordmark.png");
+            save(panel(style), folder, "panel.png");
+            Font title = switch (style.id()) {
+                case "sakura" -> fredoka;
+                case "ink-gold" -> garamond;
+                case "night-teal" -> comfortaa;
+                default -> rajdhani;
+            };
+            save(wordmark(style, title), folder, "wordmark.png");
             for (String smooth : new String[]{"background.png", "ring.png", "wordmark.png"}) {
                 Files.writeString(new File(folder, smooth + ".mcmeta").toPath(), "{\"texture\": {\"blur\": true, \"clamp\": true}}");
             }
             save(icon(style, logo), icons, "vexora-" + style.id() + ".png");
         }
+    }
+
+    static Font face(File assets, String name) throws IOException, FontFormatException {
+        return Font.createFont(Font.TRUETYPE_FONT, new File(assets, "fonts/" + name + ".ttf"));
     }
 
     static BufferedImage scaled(BufferedImage source, int size) {
@@ -146,10 +158,31 @@ public class MakeTextures {
         g.setPaint(new GradientPaint(0, 0, color(s.top(), 255), 0, H, color(s.bottom(), 255)));
         g.fillRect(0, 0, W, H);
 
-        double cx = W / 2.0, cy = H * 0.50, r = H * 0.455;
+        double cx = W / 2.0, cy = H * 0.50;
         g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) (H * 0.85), new float[]{0f, 1f},
             new Color[]{color(s.deep(), 90), color(s.deep(), 0)}));
         g.fillRect(0, 0, W, H);
+
+        switch (s.id()) {
+            case "ink-gold" -> study(g, s, font, random);
+            case "night-teal" -> aquarium(g, s, random);
+            case "slate-red" -> workshop(g, s, font, random);
+            default -> hanami(g, s, random);
+        }
+
+        // Vignette
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) (W * 0.62), new float[]{0f, 0.55f, 1f},
+            new Color[]{color(0, 0), color(0, 20), color(0, 205)}));
+        g.fillRect(0, 0, W, H);
+        g.dispose();
+
+        grain(image, s.seed(), 1.0);
+        return image;
+    }
+
+    /** Ink Gold, the study of a master: measured figures on dark paper, mended with gold. */
+    static void study(Graphics2D g, Style s, Font font, Random random) {
+        double cx = W / 2.0, cy = H * 0.50, r = H * 0.455;
 
         // Faint measuring grid, an eighth of the figure's height per cell
         double cell = r * 2 / 8;
@@ -216,16 +249,216 @@ public class MakeTextures {
             g.fill(circle(p[0], p[1], 2.6));
         }
 
-        if (s.id().equals("sakura")) blossoms(g, s, random);
+        kintsugi(g, s, -20, H * 0.72, -0.45, 640, random);
+        kintsugi(g, s, W + 20, H * 0.20, Math.PI - 0.35, 560, random);
+    }
 
-        // Vignette
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) (W * 0.62), new float[]{0f, 0.55f, 1f},
-            new Color[]{color(0, 0), color(0, 20), color(0, 205)}));
-        g.fillRect(0, 0, W, H);
-        g.dispose();
+    /** A crack filled with gold: a wandering line that forks now and then and thins as it goes. */
+    static void kintsugi(Graphics2D g, Style s, double x, double y, double heading, double length, Random random) {
+        double travelled = 0, angle = heading;
+        while (travelled < length) {
+            double step = 18 + random.nextDouble() * 30;
+            angle = heading + (angle - heading) * 0.5 + random.nextGaussian() * 0.45;
+            double nx = x + Math.cos(angle) * step, ny = y + Math.sin(angle) * step;
+            float width = (float) (0.8 + 3.4 * (1 - travelled / length));
 
-        grain(image, s.seed(), 1.0);
-        return image;
+            g.setStroke(new BasicStroke(width * 3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(color(s.line(), 22));
+            g.draw(new Line2D.Double(x, y, nx, ny));
+            g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(color(s.line(), 190));
+            g.draw(new Line2D.Double(x, y, nx, ny));
+
+            if (length > 160 && random.nextDouble() < 0.16) kintsugi(g, s, nx, ny, angle + (random.nextBoolean() ? 0.9 : -0.9), length * 0.3, random);
+
+            x = nx;
+            y = ny;
+            travelled += step;
+        }
+    }
+
+    /** Night Teal, a night aquarium: light falling through water, jellyfish, weeds and bubbles. */
+    static void aquarium(Graphics2D g, Style s, Random random) {
+        for (int i = 0; i < 7; i++) {
+            double top = 160 + i * 260 + random.nextDouble() * 90, wide = 50 + random.nextDouble() * 110, lean = 180 + random.nextDouble() * 160;
+            Path2D ray = new Path2D.Double();
+            ray.moveTo(top, -10);
+            ray.lineTo(top + wide, -10);
+            ray.lineTo(top + wide * 2.2 - lean, H * 0.85);
+            ray.lineTo(top - lean, H * 0.85);
+            ray.closePath();
+            g.setPaint(new GradientPaint(0, 0, color(s.line(), 24), 0, (float) (H * 0.85), color(s.line(), 0)));
+            g.fill(ray);
+        }
+
+        jellyfish(g, s, 310, 300, 130, 190, random);
+        jellyfish(g, s, W - 380, 520, 170, 205, random);
+        jellyfish(g, s, W - 190, 170, 60, 130, random);
+        jellyfish(g, s, 560, 780, 48, 110, random);
+
+        for (int weed = 0; weed < 34; weed++) {
+            double x = weed < 17 ? random.nextDouble() * 520 : W - random.nextDouble() * 520;
+            double height = 90 + random.nextDouble() * 250, sway = 14 + random.nextDouble() * 30;
+            Path2D stem = new Path2D.Double();
+            stem.moveTo(x, H + 10);
+            stem.curveTo(x - sway, H - height * 0.35, x + sway, H - height * 0.65, x - sway * 0.4, H - height);
+            g.setStroke(new BasicStroke(3 + random.nextFloat() * 7, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(color(s.deep(), 130 + random.nextInt(90)));
+            g.draw(stem);
+        }
+
+        for (int i = 0; i < 110; i++) {
+            bubble(g, s, random.nextDouble() * W, random.nextDouble() * H, 2 + Math.pow(random.nextDouble(), 3) * 18, 60 + random.nextInt(80));
+        }
+    }
+
+    static void jellyfish(Graphics2D g, Style s, double x, double y, double radius, int alpha, Random random) {
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) (radius * 2.4), new float[]{0f, 1f},
+            new Color[]{color(s.line(), alpha / 4), color(s.line(), 0)}));
+        g.fill(circle(x, y, radius * 2.4));
+
+        Path2D bell = new Path2D.Double();
+        bell.moveTo(x - radius, y);
+        bell.curveTo(x - radius, y - radius * 1.25, x + radius, y - radius * 1.25, x + radius, y);
+        for (int i = 4; i > 0; i--) {
+            double from = x - radius + radius * 2 * i / 4, to = x - radius + radius * 2 * (i - 1) / 4;
+            bell.quadTo((from + to) / 2, y - radius * 0.2, to, y);
+        }
+        bell.closePath();
+        g.setPaint(new GradientPaint(0, (float) (y - radius), color(s.light(), alpha * 2 / 3), 0, (float) y, color(s.line(), alpha / 5)));
+        g.fill(bell);
+        g.setStroke(new BasicStroke(2f));
+        g.setColor(color(s.line(), alpha));
+        g.draw(bell);
+
+        for (int i = 0; i < 9; i++) {
+            double sx = x - radius * 0.8 + radius * 1.6 * i / 8, long_ = radius * (1.5 + random.nextDouble() * 1.4);
+            double sway = radius * (0.16 + random.nextDouble() * 0.2) * (i % 2 == 0 ? 1 : -1);
+            Path2D tentacle = new Path2D.Double();
+            tentacle.moveTo(sx, y);
+            tentacle.curveTo(sx + sway, y + long_ * 0.3, sx - sway, y + long_ * 0.65, sx + sway * 0.5, y + long_);
+            g.setStroke(new BasicStroke(i % 3 == 0 ? 3f : 1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(color(s.line(), alpha / 2));
+            g.draw(tentacle);
+        }
+    }
+
+    static void bubble(Graphics2D g, Style s, double x, double y, double radius, int alpha) {
+        g.setStroke(new BasicStroke((float) Math.max(1, radius * 0.12)));
+        g.setColor(color(s.line(), alpha));
+        g.draw(circle(x, y, radius));
+        g.setColor(color(s.light(), alpha));
+        g.fill(circle(x - radius * 0.35, y - radius * 0.35, radius * 0.18));
+    }
+
+    /** Slate Red, a tidy workshop: a pegboard, rulers along the edges and parts drawn to scale. */
+    static void workshop(Graphics2D g, Style s, Font font, Random random) {
+        g.setColor(color(0, 80));
+        for (int x = 32; x < W; x += 48) {
+            for (int y = 32; y < H; y += 48) g.fill(circle(x, y, 4));
+        }
+
+        gear(g, s, 290, 330, 170, 18, 120);
+        gear(g, s, 478, 468, 82, 10, 90);
+        gear(g, s, W - 320, H - 300, 200, 22, 120);
+        gear(g, s, W - 128, H - 480, 66, 9, 90);
+
+        for (int i = 0; i < 6; i++) {
+            double x = i < 3 ? 140 + i * 120 : W - 440 + (i - 3) * 120, y = i < 3 ? H - 190 : 190;
+            hexNut(g, s, x, y, 30 + i % 3 * 9, random.nextDouble() * 1.04);
+        }
+
+        g.setFont(font.deriveFont(18f));
+        for (int x = 0; x <= W; x += 12) {
+            int length = x % 120 == 0 ? 30 : x % 60 == 0 ? 18 : 9;
+            g.setColor(color(s.light(), x % 120 == 0 ? 110 : 60));
+            g.fillRect(x, H - length, 2, length);
+            if (x % 120 == 0 && x > 0) g.drawString(String.valueOf(x / 12), x + 6, H - 24);
+        }
+
+        g.setColor(color(s.line(), 200));
+        g.fillRect(0, 0, 12, H);
+        for (int i = 0; i < 9; i++) {
+            Path2D stripe = new Path2D.Double();
+            double x = W - 360 + i * 44;
+            stripe.moveTo(x, 40);
+            stripe.lineTo(x + 20, 40);
+            stripe.lineTo(x - 4, 64);
+            stripe.lineTo(x - 24, 64);
+            stripe.closePath();
+            g.fill(stripe);
+        }
+    }
+
+    static Shape gearShape(double x, double y, double radius, int teeth) {
+        Path2D path = new Path2D.Double();
+        for (int i = 0; i < teeth * 4; i++) {
+            double angle = Math.PI * 2 * i / (teeth * 4);
+            double r = i % 4 < 2 ? radius : radius * 0.86;
+            if (i == 0) path.moveTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+            else path.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+        }
+        path.closePath();
+        return path;
+    }
+
+    static void gear(Graphics2D g, Style s, double x, double y, double radius, int teeth, int alpha) {
+        g.setStroke(new BasicStroke(2.5f));
+        g.setColor(color(s.line(), alpha));
+        g.draw(gearShape(x, y, radius, teeth));
+        g.draw(circle(x, y, radius * 0.56));
+        g.draw(circle(x, y, radius * 0.18));
+        g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{14, 6, 3, 6}, 0));
+        g.setColor(color(s.light(), alpha / 2));
+        g.draw(new Line2D.Double(x - radius * 1.25, y, x + radius * 1.25, y));
+        g.draw(new Line2D.Double(x, y - radius * 1.25, x, y + radius * 1.25));
+    }
+
+    static void hexNut(Graphics2D g, Style s, double x, double y, double radius, double turn) {
+        Path2D hex = new Path2D.Double();
+        for (int i = 0; i < 6; i++) {
+            double angle = turn + Math.PI / 3 * i;
+            if (i == 0) hex.moveTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+            else hex.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+        }
+        hex.closePath();
+        g.setStroke(new BasicStroke(2f));
+        g.setColor(color(s.light(), 80));
+        g.draw(hex);
+        g.draw(circle(x, y, radius * 0.5));
+    }
+
+    /** Sakura, blossom viewing by night: a full moon, soft hills, boughs and falling petals. */
+    static void hanami(Graphics2D g, Style s, Random random) {
+        double moonX = W * 0.74, moonY = H * 0.24;
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(moonX, moonY), 420f, new float[]{0f, 1f},
+            new Color[]{color(s.line(), 70), color(s.line(), 0)}));
+        g.fill(circle(moonX, moonY, 420));
+        g.setPaint(new GradientPaint((float) moonX, (float) (moonY - 120), color(0xFBEFF4, 235), (float) moonX, (float) (moonY + 120), color(s.line(), 205)));
+        g.fill(circle(moonX, moonY, 118));
+
+        for (int i = 0; i < 160; i++) {
+            g.setColor(color(s.light(), 30 + random.nextInt(110)));
+            g.fill(circle(random.nextDouble() * W, random.nextDouble() * H * 0.6, 0.6 + random.nextDouble() * 1.6));
+        }
+
+        int[] hills = {0x32263A, 0x261D2C, 0x1B151E};
+        for (int layer = 0; layer < hills.length; layer++) {
+            double base = H * (0.76 + layer * 0.08);
+            Path2D hill = new Path2D.Double();
+            hill.moveTo(0, H);
+            hill.lineTo(0, base);
+            for (int i = 0; i < 4; i++) {
+                double x = W / 4.0 * i;
+                hill.quadTo(x + W / 8.0, base - 60 - random.nextDouble() * 110 + layer * 20, x + W / 4.0, base + random.nextGaussian() * 20);
+            }
+            hill.lineTo(W, H);
+            hill.closePath();
+            g.setColor(color(hills[layer], 235));
+            g.fill(hill);
+        }
+
+        blossoms(g, s, random);
     }
 
     /** A petal with its notch, its stem end on the origin and its tip upwards. */
@@ -304,14 +537,151 @@ public class MakeTextures {
         return image;
     }
 
-    static BufferedImage petalIcon() {
+    interface Drawing {
+        void draw(Graphics2D g);
+    }
+
+    /** A 64 pixel ornament drawn in white. */
+    static void sprite(File folder, String name, Drawing drawing) throws IOException {
         BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = smooth(image);
-        g.translate(32, 61);
         g.setColor(Color.WHITE);
-        g.fill(petal(58));
+        drawing.draw(g);
         g.dispose();
-        return image;
+        save(image, folder, name + ".png");
+    }
+
+    static Color white(int alpha) {
+        return new Color(255, 255, 255, alpha);
+    }
+
+    static BasicStroke round(float width) {
+        return new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+    }
+
+    static Path2D diamond(double x, double y, double wide, double high) {
+        Path2D path = new Path2D.Double();
+        path.moveTo(x, y - high);
+        path.lineTo(x + wide, y);
+        path.lineTo(x, y + high);
+        path.lineTo(x - wide, y);
+        path.closePath();
+        return path;
+    }
+
+    static void sprites(File folder) throws IOException {
+        sprite(folder, "petal", g -> {
+            g.translate(32, 61);
+            g.fill(petal(58));
+        });
+        sprite(folder, "flower", g -> {
+            for (int i = 0; i < 5; i++) loosePetal(g, 32, 33, 31, Math.PI * 2 / 5 * i, 0xFFFFFF, 255);
+            g.setComposite(AlphaComposite.Clear);
+            g.fill(circle(32, 33, 6));
+        });
+        sprite(folder, "heart", g -> {
+            Path2D heart = new Path2D.Double();
+            heart.moveTo(32, 58);
+            heart.curveTo(8, 42, 2, 30, 4, 20);
+            heart.curveTo(8, 4, 27, 4, 32, 19);
+            heart.curveTo(37, 4, 56, 4, 60, 20);
+            heart.curveTo(62, 30, 56, 42, 32, 58);
+            heart.closePath();
+            g.fill(heart);
+        });
+        sprite(folder, "bow", g -> {
+            for (int side = -1; side <= 1; side += 2) {
+                Path2D loop = new Path2D.Double();
+                loop.moveTo(32, 28);
+                loop.curveTo(32 + side * 16, 6, 32 + side * 31, 10, 32 + side * 29, 28);
+                loop.curveTo(32 + side * 31, 46, 32 + side * 16, 46, 32, 30);
+                loop.closePath();
+                g.fill(loop);
+
+                Path2D tail = new Path2D.Double();
+                tail.moveTo(32 + side * 3, 34);
+                tail.lineTo(32 + side * 22, 56);
+                tail.lineTo(32 + side * 13, 53);
+                tail.lineTo(32 + side * 9, 61);
+                tail.closePath();
+                g.fill(tail);
+            }
+            g.setComposite(AlphaComposite.Clear);
+            g.fill(circle(32, 30, 10));
+            g.setComposite(AlphaComposite.SrcOver);
+            g.fill(circle(32, 30, 8));
+        });
+        sprite(folder, "ear", g -> {
+            Path2D ear = new Path2D.Double();
+            ear.moveTo(6, 62);
+            ear.quadTo(14, 20, 27, 8);
+            ear.quadTo(32, 3, 37, 8);
+            ear.quadTo(50, 20, 58, 62);
+            ear.closePath();
+            g.fill(ear);
+            Path2D inner = new Path2D.Double();
+            inner.moveTo(18, 62);
+            inner.quadTo(23, 34, 32, 23);
+            inner.quadTo(41, 34, 46, 62);
+            inner.closePath();
+            g.setComposite(AlphaComposite.Src);
+            g.setColor(white(120));
+            g.fill(inner);
+        });
+        sprite(folder, "sprig", g -> {
+            g.setStroke(round(3.5f));
+            g.setColor(white(170));
+            g.draw(new QuadCurve2D.Double(2, 52, 28, 50, 60, 18));
+            g.draw(new QuadCurve2D.Double(24, 47, 28, 34, 24, 24));
+            blossom(g, 45, 29, 14, 0.2, 0xFFFFFF, 0xFFFFFF, 255);
+            blossom(g, 23, 21, 11, 1.1, 0xFFFFFF, 0xFFFFFF, 220);
+            blossom(g, 56, 14, 8, 0.7, 0xFFFFFF, 0xFFFFFF, 200);
+            loosePetal(g, 40, 54, 9, 2.2, 0xFFFFFF, 190);
+        });
+        sprite(folder, "diamond", g -> g.fill(diamond(32, 32, 24, 30)));
+        sprite(folder, "seal", g -> {
+            g.fill(new RoundRectangle2D.Double(4, 4, 56, 56, 10, 10));
+            g.setComposite(AlphaComposite.Clear);
+            g.setStroke(new BasicStroke(5f));
+            g.draw(new Rectangle2D.Double(13, 13, 38, 38));
+            g.setStroke(new BasicStroke(4f));
+            g.draw(diamond(32, 32, 9, 9));
+        });
+        sprite(folder, "flourish", g -> {
+            g.setStroke(round(4f));
+            g.draw(new Line2D.Double(4, 4, 56, 4));
+            g.draw(new Line2D.Double(4, 4, 4, 56));
+            g.setStroke(round(2.5f));
+            g.draw(new Line2D.Double(14, 14, 40, 14));
+            g.draw(new Line2D.Double(14, 14, 14, 40));
+            g.draw(new Arc2D.Double(14, 14, 20, 20, 180, -270, Arc2D.OPEN));
+            g.fill(diamond(46, 14, 4, 4));
+            g.fill(diamond(14, 46, 4, 4));
+        });
+        sprite(folder, "wave", g -> {
+            // One whole period from edge to edge, so that copies side by side join
+            Path2D wave = new Path2D.Double();
+            for (int x = -8; x <= 72; x++) {
+                double y = 32 + Math.sin(x / 64.0 * Math.PI * 2) * 14;
+                if (x == -8) wave.moveTo(x, y);
+                else wave.lineTo(x, y);
+            }
+            g.setStroke(new BasicStroke(7f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+            g.draw(wave);
+        });
+        sprite(folder, "bubble", g -> {
+            g.setColor(white(55));
+            g.fill(circle(32, 32, 27));
+            g.setColor(Color.WHITE);
+            g.setStroke(round(5f));
+            g.draw(circle(32, 32, 27));
+            g.draw(new Arc2D.Double(14, 14, 36, 36, 105, 60, Arc2D.OPEN));
+        });
+        sprite(folder, "glow", g -> {
+            g.setPaint(new RadialGradientPaint(new Point2D.Double(32, 32), 32f, new float[]{0f, 0.45f, 1f},
+                new Color[]{white(230), white(90), white(0)}));
+            g.fillRect(0, 0, 64, 64);
+        });
     }
 
     static void spiral(Graphics2D g, Style s, double cx, double cy, double size, double turn, Random random) {
@@ -340,6 +710,11 @@ public class MakeTextures {
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = smooth(image);
         double c = size / 2.0;
+        if (!s.id().equals("ink-gold")) {
+            ringOf(g, s, c);
+            g.dispose();
+            return image;
+        }
         g.setStroke(new BasicStroke(2f));
         g.setColor(color(s.line(), 90));
         g.draw(circle(c, c, 500));
@@ -367,29 +742,82 @@ public class MakeTextures {
         return image;
     }
 
-    /** Seamless transparent overlay for panels and buttons: a diagonal hatch, small crosses and circles, and speckles. */
+    /** The rings of the other styles: petals going round, a string of bubbles, or a great gear. */
+    static void ringOf(Graphics2D g, Style s, double c) {
+        Random random = new Random(s.seed() + 200);
+        switch (s.id()) {
+            case "sakura" -> {
+                for (int i = 0; i < 44; i++) {
+                    double a = Math.PI * 2 * i / 44, r = 478 + random.nextGaussian() * 9;
+                    double x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+                    if (i % 11 == 0) blossom(g, x, y, 22, a, s.line(), s.light(), 190);
+                    else loosePetal(g, x, y, 12 + random.nextDouble() * 12, a + 1.9, s.line(), 80 + random.nextInt(100));
+                }
+            }
+            case "night-teal" -> {
+                g.setStroke(new BasicStroke(1.2f));
+                g.setColor(color(s.line(), 60));
+                g.draw(circle(c, c, 478));
+                for (int i = 0; i < 40; i++) {
+                    double a = Math.PI * 2 * i / 40 + random.nextGaussian() * 0.03;
+                    bubble(g, s, c + Math.cos(a) * 478, c + Math.sin(a) * 478, i % 8 == 0 ? 20 : 4 + random.nextDouble() * 8, 150);
+                }
+            }
+            default -> {
+                g.setStroke(new BasicStroke(2.5f));
+                g.setColor(color(s.line(), 120));
+                g.draw(gearShape(c, c, 500, 48));
+                g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{4, 12}, 0));
+                g.setColor(color(s.light(), 110));
+                g.draw(circle(c, c, 400));
+            }
+        }
+    }
+
+    /** Seamless transparent overlay for panels and buttons, one pattern for each style. */
     static BufferedImage panel(Style s) {
+        if (s.id().equals("sakura")) return blossomPanel(s);
         int size = 256;
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = smooth(image);
         Random random = new Random(s.seed() + 100);
-        for (int i = 0; i < 1400; i++) {
-            g.setColor(color(i % 3 == 0 ? s.light() : s.line(), 8 + random.nextInt(22)));
-            g.fillRect(random.nextInt(size), random.nextInt(size), 1, 1);
-        }
-        g.setStroke(new BasicStroke(1f));
-        g.setColor(color(s.line(), 17));
-        for (int offset = -size; offset <= size; offset += 16) g.drawLine(offset, size, offset + size, 0);
-        g.setColor(color(s.line(), 62));
-        for (int x = 0; x <= size; x += 64) {
-            for (int y = 0; y <= size; y += 64) {
-                g.drawLine(x - 4, y, x + 4, y);
-                g.drawLine(x, y - 4, x, y + 4);
+        switch (s.id()) {
+            case "ink-gold" -> {
+                // Flecks of gold leaf on paper
+                for (int i = 0; i < 1100; i++) {
+                    g.setColor(color(i % 3 == 0 ? s.light() : s.line(), 8 + random.nextInt(24)));
+                    g.fillRect(random.nextInt(size), random.nextInt(size), 1, 1);
+                }
+                g.setColor(color(s.line(), 40));
+                for (int x = 32; x < size; x += 64) {
+                    for (int y = 32; y < size; y += 64) g.fill(diamond(x, y, 3, 3));
+                }
             }
-        }
-        g.setColor(color(s.line(), 24));
-        for (int x = 32; x < size; x += 64) {
-            for (int y = 32; y < size; y += 64) g.draw(circle(x, y, 13));
+            case "night-teal" -> {
+                g.setStroke(new BasicStroke(1f));
+                g.setColor(color(s.line(), 20));
+                for (int row = 16; row < size; row += 32) {
+                    Path2D wave = new Path2D.Double();
+                    for (int x = -4; x <= size + 4; x += 4) {
+                        double y = row + Math.sin(x / 64.0 * Math.PI * 2 + row) * 5;
+                        if (x == -4) wave.moveTo(x, y);
+                        else wave.lineTo(x, y);
+                    }
+                    g.draw(wave);
+                }
+                for (int i = 0; i < 18; i++) bubble(g, s, 8 + random.nextInt(size - 16), 8 + random.nextInt(size - 16), 2 + random.nextInt(4), 34);
+            }
+            default -> {
+                // Perforated sheet
+                for (int x = 8; x < size; x += 16) {
+                    for (int y = 8; y < size; y += 16) {
+                        g.setColor(color(0, 60));
+                        g.fill(circle(x, y, 2.2));
+                        g.setColor(color(s.light(), 14));
+                        g.fill(circle(x, y + 1, 1.2));
+                    }
+                }
+            }
         }
         g.dispose();
         return image;
@@ -407,9 +835,21 @@ public class MakeTextures {
     static BufferedImage wordmark(Style s, Font font) {
         BufferedImage image = new BufferedImage(1024, 200, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = smooth(image);
-        g.setFont(font.deriveFont(java.util.Map.of(java.awt.font.TextAttribute.SIZE, 176f, java.awt.font.TextAttribute.TRACKING, 0.22f)));
-        var glyphs = g.getFont().createGlyphVector(g.getFontRenderContext(), "VEXORA");
-        Rectangle2D ink = glyphs.getVisualBounds();
+        float tracking = switch (s.id()) {
+            case "sakura" -> 0.10f;
+            case "night-teal" -> 0.14f;
+            default -> 0.22f;
+        };
+        float points = 176f;
+        java.awt.font.GlyphVector glyphs;
+        Rectangle2D ink;
+        do {
+            // The faces differ in size at the same point size: shrink until the name has room around it
+            g.setFont(font.deriveFont(java.util.Map.of(java.awt.font.TextAttribute.SIZE, points, java.awt.font.TextAttribute.TRACKING, tracking)));
+            glyphs = g.getFont().createGlyphVector(g.getFontRenderContext(), "VEXORA");
+            ink = glyphs.getVisualBounds();
+            points -= 4;
+        } while (ink.getWidth() > 760 || ink.getHeight() > 128);
         float x = (float) (512 - ink.getWidth() / 2 - ink.getX());
         float y = (float) (150 - ink.getMaxY());
         g.setColor(color(0, 170));
@@ -417,9 +857,45 @@ public class MakeTextures {
         g.setColor(color(s.light(), 255));
         g.drawGlyphVector(glyphs, x, y);
         g.setColor(color(s.line(), 235));
-        g.fillRect(272, 174, 480, 5);
+        underline(g, s, ink.getWidth() / 2);
         g.dispose();
         return image;
+    }
+
+    /** What each style draws under and beside its name; {@code half} is half the width of the name. */
+    static void underline(Graphics2D g, Style s, double half) {
+        switch (s.id()) {
+            case "sakura" -> {
+                g.fill(new RoundRectangle2D.Double(352, 173, 320, 6, 6, 6));
+                blossom(g, 318, 176, 20, 0.3, s.line(), s.light(), 235);
+                blossom(g, 706, 176, 20, 0.9, s.line(), s.light(), 235);
+                blossom(g, 512 + half + 42, 56, 30, 0.2, s.line(), s.light(), 255);
+                blossom(g, 512 - half - 38, 118, 22, 1.2, s.line(), s.light(), 235);
+            }
+            case "ink-gold" -> {
+                g.fillRect(272, 170, 480, 3);
+                g.fillRect(332, 180, 360, 1);
+                g.fill(diamond(512, 175, 11, 11));
+                g.fill(diamond(262, 172, 5, 5));
+                g.fill(diamond(762, 172, 5, 5));
+            }
+            case "night-teal" -> {
+                Path2D wave = new Path2D.Double();
+                for (int x = 272; x <= 752; x += 4) {
+                    double y = 176 + Math.sin((x - 272) / 80.0 * Math.PI * 2) * 6;
+                    if (x == 272) wave.moveTo(x, y);
+                    else wave.lineTo(x, y);
+                }
+                g.setStroke(round(5f));
+                g.draw(wave);
+                bubble(g, s, 512 + half + 36, 62, 15, 230);
+                bubble(g, s, 512 + half + 58, 28, 8, 200);
+            }
+            default -> {
+                for (int x = 272; x < 752; x += 32) g.fillRect(x, 172, 24, 7);
+                g.fillRect((int) (512 - half - 44), 22, 14, 128);
+            }
+        }
     }
 
     /** A square picture of the mark, to upload as the art of the Discord application. */

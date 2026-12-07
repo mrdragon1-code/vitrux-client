@@ -5,8 +5,8 @@
 
 package dev.vexora.client.gui.themes.vexora.widgets.input;
 
-import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.gui.renderer.GuiRenderer;
+import dev.vexora.client.gui.themes.vexora.VexoraDecor;
 import dev.vexora.client.gui.themes.vexora.VexoraGuiTheme;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
 import dev.vexora.client.gui.widgets.input.WSlider;
@@ -27,22 +27,15 @@ public class WVexoraSlider extends WSlider implements VexoraWidget {
     private void renderBar(GuiRenderer renderer, double valueWidth) {
         VexoraGuiTheme theme = theme();
 
-        double s = theme.scale(3);
         double handleSize = handleSize();
 
-        double x = this.x + handleSize / 2;
-        double y = this.y + height / 2 - s / 2;
-
-        double radius = theme.controlRadius() > 0 ? s / 2 : 0;
-
-        renderer.roundedQuad(x, y, valueWidth, s, radius, Renderer2D.LEFT, theme.sliderLeft.get());
-        renderer.roundedQuad(x + valueWidth, y, width - valueWidth - handleSize, s, radius, Renderer2D.RIGHT, theme.sliderRight.get());
+        VexoraDecor.sliderTrack(renderer, theme, x + handleSize / 2, y + height / 2, width - handleSize, valueWidth);
     }
 
     private void renderHandle(GuiRenderer renderer, double valueWidth) {
         VexoraGuiTheme theme = theme();
         double s = handleSize();
 
-        renderer.quad(x + valueWidth, y, s, s, GuiRenderer.CIRCLE, theme.sliderHandle.get(dragging, handleMouseOver));
+        VexoraDecor.sliderHandle(renderer, theme, x + valueWidth, y, s, dragging || handleMouseOver, theme.sliderHandle.get(dragging, handleMouseOver));
     }
 }

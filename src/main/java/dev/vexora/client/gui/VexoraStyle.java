@@ -12,18 +12,18 @@ import dev.vexora.client.systems.config.Config;
 import dev.vexora.client.utils.render.color.SettingColor;
 import net.minecraft.resources.Identifier;
 
-/** The looks of the client. Each one has its own artwork, drawn by {@code tools/MakeTextures.java}, and its own GUI colours. */
+/** The looks of the client. Each one has its own artwork, drawn by {@code tools/MakeTextures.java}, its own GUI colours and shapes. */
 public enum VexoraStyle {
-    InkGold("Ink Gold", "ink-gold", 0x090706, 0xC9A45C, 0xEFE5CC,
-        new SettingColor(201, 164, 92), new SettingColor(150, 118, 54), new SettingColor(130, 102, 46),
-        new SettingColor(214, 180, 112), new SettingColor(228, 198, 134), Surfaces.NEUTRAL),
-    NightTeal("Night Teal", "night-teal", 0x020507, 0x00C8AA, 0xE6F7F4,
-        new SettingColor(0, 200, 170), new SettingColor(0, 200, 170), new SettingColor(0, 130, 112),
-        new SettingColor(30, 215, 186), new SettingColor(60, 228, 200), Surfaces.NEUTRAL),
-    SlateRed("Slate Red", "slate-red", 0x0C0D0F, 0xC9604A, 0xEAE0D5,
-        new SettingColor(201, 96, 74), new SettingColor(160, 70, 54), new SettingColor(138, 58, 45),
-        new SettingColor(214, 114, 92), new SettingColor(226, 134, 112), Surfaces.NEUTRAL),
-    Sakura("Sakura", "sakura", 0x161416, 0xE8A0B8, 0xF2EDF0,
+    InkGold("Ink Gold", "ink-gold", VexoraSkin.Kintsugi, 0x090706, 0xC9A45C, 0xEFE5CC,
+        new SettingColor(201, 164, 92), new SettingColor(40, 32, 20), new SettingColor(130, 102, 46),
+        new SettingColor(214, 180, 112), new SettingColor(228, 198, 134), Surfaces.INK),
+    NightTeal("Night Teal", "night-teal", VexoraSkin.Aquarium, 0x020507, 0x00C8AA, 0xE6F7F4,
+        new SettingColor(0, 200, 170), new SettingColor(10, 46, 56), new SettingColor(0, 130, 112),
+        new SettingColor(30, 215, 186), new SettingColor(60, 228, 200), Surfaces.SEA),
+    SlateRed("Slate Red", "slate-red", VexoraSkin.Workshop, 0x0C0D0F, 0xC9604A, 0xEAE0D5,
+        new SettingColor(201, 96, 74), new SettingColor(40, 42, 48), new SettingColor(138, 58, 45),
+        new SettingColor(214, 114, 92), new SettingColor(226, 134, 112), Surfaces.STEEL),
+    Sakura("Sakura", "sakura", VexoraSkin.Hanami, 0x161416, 0xE8A0B8, 0xF2EDF0,
         new SettingColor(232, 160, 184), new SettingColor(32, 28, 32), new SettingColor(190, 124, 148),
         new SettingColor(238, 178, 198), new SettingColor(244, 196, 212), Surfaces.PLUM);
 
@@ -37,10 +37,13 @@ public enum VexoraStyle {
     public final Identifier background, ring, wordmark, panel;
     /** Colours of the panels and texts of the GUI under this style. */
     public final Surfaces surfaces;
+    /** Shapes, pace and faces of the GUI under this style. */
+    public final VexoraSkin skin;
 
     private Texture panelTexture;
 
-    VexoraStyle(String title, String id, int dark, int line, int light, SettingColor accent, SettingColor header, SettingColor sliderLeft, SettingColor hovered, SettingColor pressed, Surfaces surfaces) {
+    VexoraStyle(String title, String id, VexoraSkin skin, int dark, int line, int light, SettingColor accent, SettingColor header, SettingColor sliderLeft, SettingColor hovered, SettingColor pressed, Surfaces surfaces) {
+        this.skin = skin;
         this.surfaces = surfaces;
         this.title = title;
         this.id = id;
@@ -91,12 +94,37 @@ public enum VexoraStyle {
         SettingColor separatorCenter, SettingColor separatorEdges,
         SettingColor scrollbar, SettingColor scrollbarHovered, SettingColor scrollbarPressed, SettingColor sliderRight
     ) {
-        static final Surfaces NEUTRAL = new Surfaces(
+        /** The greys three of the styles shared before they had their own: still stock colours, so a style replaces them. */
+        public static final Surfaces NEUTRAL = new Surfaces(
             new SettingColor(20, 20, 20, 200), new SettingColor(30, 30, 30, 200), new SettingColor(40, 40, 40, 200), new SettingColor(50, 50, 50),
             new SettingColor(0, 0, 0), new SettingColor(10, 10, 10), new SettingColor(20, 20, 20),
             new SettingColor(255, 255, 255), new SettingColor(150, 150, 150), new SettingColor(255, 255, 255, 20),
             new SettingColor(255, 255, 255), new SettingColor(225, 225, 225, 150),
             new SettingColor(30, 30, 30, 200), new SettingColor(40, 40, 40, 200), new SettingColor(50, 50, 50, 200), new SettingColor(50, 50, 50)
+        );
+
+        static final Surfaces INK = new Surfaces(
+            new SettingColor(30, 25, 19, 235), new SettingColor(42, 35, 26, 240), new SettingColor(54, 45, 33, 245), new SettingColor(54, 44, 28),
+            new SettingColor(66, 54, 34), new SettingColor(122, 100, 58), new SettingColor(160, 132, 76),
+            new SettingColor(240, 232, 213), new SettingColor(184, 171, 142), new SettingColor(140, 128, 102),
+            new SettingColor(201, 164, 92), new SettingColor(120, 100, 60, 90),
+            new SettingColor(80, 66, 40, 230), new SettingColor(104, 86, 52, 230), new SettingColor(128, 106, 64, 230), new SettingColor(66, 56, 38)
+        );
+
+        static final Surfaces SEA = new Surfaces(
+            new SettingColor(9, 24, 32, 232), new SettingColor(14, 36, 46, 237), new SettingColor(20, 48, 60, 242), new SettingColor(12, 52, 62),
+            new SettingColor(20, 60, 70), new SettingColor(36, 110, 116), new SettingColor(52, 150, 150),
+            new SettingColor(230, 247, 244), new SettingColor(148, 186, 190), new SettingColor(108, 142, 150),
+            new SettingColor(0, 200, 170), new SettingColor(0, 130, 140, 90),
+            new SettingColor(24, 74, 84, 230), new SettingColor(32, 96, 106, 230), new SettingColor(40, 118, 128, 230), new SettingColor(24, 60, 72)
+        );
+
+        static final Surfaces STEEL = new Surfaces(
+            new SettingColor(24, 25, 28, 240), new SettingColor(34, 36, 40, 245), new SettingColor(44, 46, 52, 250), new SettingColor(48, 46, 50),
+            new SettingColor(54, 57, 64), new SettingColor(96, 100, 110), new SettingColor(140, 100, 92),
+            new SettingColor(234, 224, 213), new SettingColor(168, 164, 160), new SettingColor(122, 120, 120),
+            new SettingColor(201, 96, 74), new SettingColor(120, 124, 132, 90),
+            new SettingColor(70, 74, 82, 230), new SettingColor(90, 94, 104, 230), new SettingColor(110, 116, 128, 230), new SettingColor(62, 65, 72)
         );
 
         static final Surfaces PLUM = new Surfaces(

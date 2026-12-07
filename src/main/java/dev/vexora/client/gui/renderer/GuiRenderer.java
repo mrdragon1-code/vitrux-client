@@ -48,6 +48,8 @@ public class GuiRenderer {
     public static GuiTexture VEXORA;
     public static GuiTexture DISCORD;
     public static GuiTexture PETAL;
+    // Ornaments of the styles
+    public static GuiTexture FLOWER, HEART, BOW, EAR, SPRIG, DIAMOND, SEAL, FLOURISH, WAVE, BUBBLE, GLOW;
 
     public GuiTheme theme;
     /** The frame time as animations see it, in seconds. */
@@ -97,6 +99,17 @@ public class GuiRenderer {
         VEXORA = addTexture(VexoraClient.identifier("textures/icons/gui/vexora.png"));
         DISCORD = addTexture(VexoraClient.identifier("textures/icons/gui/discord.png"));
         PETAL = addTexture(VexoraClient.identifier("textures/icons/gui/petal.png"));
+        FLOWER = addTexture(VexoraClient.identifier("textures/icons/gui/flower.png"));
+        HEART = addTexture(VexoraClient.identifier("textures/icons/gui/heart.png"));
+        BOW = addTexture(VexoraClient.identifier("textures/icons/gui/bow.png"));
+        EAR = addTexture(VexoraClient.identifier("textures/icons/gui/ear.png"));
+        SPRIG = addTexture(VexoraClient.identifier("textures/icons/gui/sprig.png"));
+        DIAMOND = addTexture(VexoraClient.identifier("textures/icons/gui/diamond.png"));
+        SEAL = addTexture(VexoraClient.identifier("textures/icons/gui/seal.png"));
+        FLOURISH = addTexture(VexoraClient.identifier("textures/icons/gui/flourish.png"));
+        WAVE = addTexture(VexoraClient.identifier("textures/icons/gui/wave.png"));
+        BUBBLE = addTexture(VexoraClient.identifier("textures/icons/gui/bubble.png"));
+        GLOW = addTexture(VexoraClient.identifier("textures/icons/gui/glow.png"));
 
         TEXTURE = TEXTURE_PACKER.pack();
     }
@@ -124,6 +137,11 @@ public class GuiRenderer {
     }
 
     public void beginRender() {
+        boolean notched = theme.skin().notched;
+        rBack.notched = notched;
+        r.notched = notched;
+        rPattern.notched = notched;
+
         rBack.begin();
         r.begin();
         rPattern.begin();

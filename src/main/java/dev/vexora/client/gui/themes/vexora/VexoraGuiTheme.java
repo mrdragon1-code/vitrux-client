@@ -8,6 +8,7 @@ package dev.vexora.client.gui.themes.vexora;
 import dev.vexora.client.gui.utils.Animation;
 import dev.vexora.client.gui.DefaultSettingsWidgetFactory;
 import dev.vexora.client.gui.GuiTheme;
+import dev.vexora.client.gui.VexoraSkin;
 import dev.vexora.client.gui.VexoraStyle;
 import dev.vexora.client.gui.WidgetScreen;
 import dev.vexora.client.gui.renderer.packer.GuiTexture;
@@ -219,6 +220,8 @@ public class VexoraGuiTheme extends GuiTheme {
     private static final SettingColor OLD_HANDLE = new SettingColor(130, 0, 255);
     private static final SettingColor OLD_HANDLE_HOVERED = new SettingColor(140, 30, 255);
     private static final SettingColor OLD_HANDLE_PRESSED = new SettingColor(150, 60, 255);
+    /** The bright headers of earlier builds. */
+    private static final SettingColor[] OLD_HEADERS = {new SettingColor(150, 118, 54), new SettingColor(0, 200, 170), new SettingColor(160, 70, 54)};
 
     /** The black and white theme keeps its own colours and plain panels, whatever the style. */
     private final boolean mono;
@@ -267,7 +270,7 @@ public class VexoraGuiTheme extends GuiTheme {
 
     @Override
     public double animationDelta(double delta) {
-        return animations.get() ? delta * animationSpeed.get() : 1000;
+        return animations.get() ? delta * animationSpeed.get() * skin().speed : 1000;
     }
 
     @Override
@@ -276,18 +279,23 @@ public class VexoraGuiTheme extends GuiTheme {
     }
 
     @Override
+    public VexoraSkin skin() {
+        return mono ? VexoraSkin.Plain : VexoraStyle.current().skin;
+    }
+
+    @Override
     public double cornerRadius() {
-        return corners.get();
+        return corners.get() * skin().radius;
     }
 
     /** Radius of the corners of windows, in pixels. */
     public double windowRadius() {
-        return scale(corners.get());
+        return scale(cornerRadius());
     }
 
     /** Radius of the corners of buttons, fields and rows, in pixels. */
     public double controlRadius() {
-        return scale(corners.get() * 2 / 3.0);
+        return scale(cornerRadius() * 2 / 3);
     }
 
     public boolean usesStyle() {
@@ -300,30 +308,30 @@ public class VexoraGuiTheme extends GuiTheme {
 
         restyle(accentColor, style, s -> s.accent);
         restyle(checkboxColor, style, s -> s.accent);
-        restyle(headerColor, style, s -> s.header);
+        restyle(headerColor, style, s -> s.header, OLD_HEADERS);
         restyle(sliderLeft, style, s -> s.sliderLeft, OLD_SLIDER_LEFT);
         restyle(sliderHandle.normal, style, s -> s.accent, OLD_HANDLE);
         restyle(sliderHandle.hovered, style, s -> s.hovered, OLD_HANDLE_HOVERED);
         restyle(sliderHandle.pressed, style, s -> s.pressed, OLD_HANDLE_PRESSED);
 
-        restyle(backgroundColor.normal, style, s -> s.surfaces.background());
-        restyle(backgroundColor.hovered, style, s -> s.surfaces.backgroundHovered());
-        restyle(backgroundColor.pressed, style, s -> s.surfaces.backgroundPressed());
-        restyle(moduleBackground, style, s -> s.surfaces.module());
-        restyle(outlineColor.normal, style, s -> s.surfaces.outline());
-        restyle(outlineColor.hovered, style, s -> s.surfaces.outlineHovered());
-        restyle(outlineColor.pressed, style, s -> s.surfaces.outlinePressed());
-        restyle(textColor, style, s -> s.surfaces.text());
-        restyle(textSecondaryColor, style, s -> s.surfaces.textSecondary());
-        restyle(titleTextColor, style, s -> s.surfaces.text());
-        restyle(placeholderColor, style, s -> s.surfaces.placeholder());
-        restyle(separatorText, style, s -> s.surfaces.text());
-        restyle(separatorCenter, style, s -> s.surfaces.separatorCenter());
-        restyle(separatorEdges, style, s -> s.surfaces.separatorEdges());
-        restyle(scrollbarColor.normal, style, s -> s.surfaces.scrollbar());
-        restyle(scrollbarColor.hovered, style, s -> s.surfaces.scrollbarHovered());
-        restyle(scrollbarColor.pressed, style, s -> s.surfaces.scrollbarPressed());
-        restyle(sliderRight, style, s -> s.surfaces.sliderRight());
+        resurface(backgroundColor.normal, style, VexoraStyle.Surfaces::background);
+        resurface(backgroundColor.hovered, style, VexoraStyle.Surfaces::backgroundHovered);
+        resurface(backgroundColor.pressed, style, VexoraStyle.Surfaces::backgroundPressed);
+        resurface(moduleBackground, style, VexoraStyle.Surfaces::module);
+        resurface(outlineColor.normal, style, VexoraStyle.Surfaces::outline);
+        resurface(outlineColor.hovered, style, VexoraStyle.Surfaces::outlineHovered);
+        resurface(outlineColor.pressed, style, VexoraStyle.Surfaces::outlinePressed);
+        resurface(textColor, style, VexoraStyle.Surfaces::text);
+        resurface(textSecondaryColor, style, VexoraStyle.Surfaces::textSecondary);
+        resurface(titleTextColor, style, VexoraStyle.Surfaces::text);
+        resurface(placeholderColor, style, VexoraStyle.Surfaces::placeholder);
+        resurface(separatorText, style, VexoraStyle.Surfaces::text);
+        resurface(separatorCenter, style, VexoraStyle.Surfaces::separatorCenter);
+        resurface(separatorEdges, style, VexoraStyle.Surfaces::separatorEdges);
+        resurface(scrollbarColor.normal, style, VexoraStyle.Surfaces::scrollbar);
+        resurface(scrollbarColor.hovered, style, VexoraStyle.Surfaces::scrollbarHovered);
+        resurface(scrollbarColor.pressed, style, VexoraStyle.Surfaces::scrollbarPressed);
+        resurface(sliderRight, style, VexoraStyle.Surfaces::sliderRight);
 
         appliedStyle.set(style);
     }
@@ -333,6 +341,10 @@ public class VexoraGuiTheme extends GuiTheme {
         // A colour is stock while it is the default or that of the style applied last; anything else was picked by the player
         boolean stock = value.equals(setting.getDefaultValue()) || value.equals(color.apply(appliedStyle.get())) || Arrays.asList(older).contains(value);
         if (stock) setting.set(new SettingColor(color.apply(style)));
+    }
+
+    private void resurface(Setting<SettingColor> setting, VexoraStyle style, Function<VexoraStyle.Surfaces, SettingColor> color) {
+        restyle(setting, style, s -> color.apply(s.surfaces), color.apply(VexoraStyle.Surfaces.NEUTRAL));
     }
 
     private Setting<SettingColor> color(SettingGroup group, String name, String description, SettingColor color) {
@@ -531,13 +543,20 @@ public class VexoraGuiTheme extends GuiTheme {
 
     @Override
     public TextRenderer textRenderer() {
-        return TextRenderer.get();
+        return styled(skin().font, TextRenderer.get());
     }
 
     @Override
     public TextRenderer titleTextRenderer() {
-        TextRenderer text = textRenderer();
-        return text == Fonts.RENDERER && Fonts.titleRenderer() != null ? Fonts.titleRenderer() : text;
+        return styled(skin().titleFont, textRenderer());
+    }
+
+    /** The face of the style, unless the player plays with the game's font or picked one of their own. */
+    private TextRenderer styled(String face, TextRenderer other) {
+        if (face == null || TextRenderer.get() != Fonts.RENDERER || !Fonts.usingDefault()) return other;
+
+        TextRenderer styled = Fonts.builtinRenderer(face);
+        return styled != null ? styled : other;
     }
 
     @Override
