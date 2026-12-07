@@ -1,8 +1,8 @@
 # Audit — Fase 0
 
-Data: 3 dicembre 2026. Analisi senza modifiche al codice (le correzioni di Seed XRay fatte prima dell'audit sono in un commit separato). Percorsi relativi a `src/main/java/dev/vexora/client/` salvo diverso avviso.
+Data: 3 dicembre 2026. Analisi senza modifiche al codice (le correzioni di Seed XRay fatte prima dell'audit sono in un commit separato). Percorsi relativi a `src/main/java/dev/vitrux/client/` salvo diverso avviso.
 
-**Nome:** confermato **Vexora** (la richiesta diceva "Voxera").
+**Nome:** confermato **Vitrux** (la richiesta diceva "Voxera").
 
 **Aggiornamento dopo l'audit (3 dicembre 2026):** le funzioni restano tutte. Corretti i difetti della sezione 3.6, tolto `Pixelation.ttf`, aggiunti i testi di licenza mancanti, `CREDITS.md` e le frasi mancanti nel README, uniti i 2 commit di Meteor della sezione 2. Resta da fare la misura di partenza con spark. Le sezioni sotto descrivono il codice com'era al momento dell'audit.
 
@@ -25,7 +25,7 @@ Misurata con `git fetch upstream` il 3 dicembre 2026.
 - Meteor ha **2 commit** che mancano: `633ac88eb` (livello di compatibilità dei mixin a Java 25) e `e55811569` (tasti destro e centrale scambiati caricando vecchie config). In tutto 7 file, 12 righe aggiunte e 7 tolte.
 - Unione di prova (`git merge-tree`, senza toccare i file): **6 conflitti**, tutti nei `*.mixins.json`; `Keybind.java` si unisce da solo.
 - **Costo oggi:** basso, circa mezz'ora compresi build e test in gioco.
-- **Costo ricorrente:** Vexora ha rinominato i pacchetti (circa 990 file spostati). Ogni modifica di Meteor che tocca import o righe con il vecchio nome andrà in conflitto. Meteor ha avuto 67 commit dal 1° settembre 2026. Conviene unire spesso (ogni 1–2 settimane).
+- **Costo ricorrente:** Vitrux ha rinominato i pacchetti (circa 990 file spostati). Ogni modifica di Meteor che tocca import o righe con il vecchio nome andrà in conflitto. Meteor ha avuto 67 commit dal 1° settembre 2026. Conviene unire spesso (ogni 1–2 settimane).
 
 ## 3. Moduli combat e render
 
@@ -97,7 +97,7 @@ L'ambito è: singleplayer, server propri o che permettono il client; nessun bypa
 
 | Voce | Effetto | Origine |
 |---|---|---|
-| `server-spoof`, attivato al primo avvio (`VexoraClient.java:102`) | si presenta come client `vanilla` e nasconde i canali Fabric | modulo di Meteor; **l'attivazione automatica è di Vexora**, descritta nel README come privacy |
+| `server-spoof`, attivato al primo avvio (`VitruxClient.java:102`) | si presenta come client `vanilla` e nasconde i canali Fabric | modulo di Meteor; **l'attivazione automatica è di Vitrux**, descritta nel README come privacy |
 | `mixin/AddressCheckMixin` | disattiva la blocklist dei server di Mojang | Meteor |
 | `mixin/DownloadQueueMixin` | cache dei resource pack separata per account | Meteor |
 
@@ -146,7 +146,7 @@ Moduli dichiaratamente fatti per crashare i server: nessuno trovato.
 
 | File | Provenienza | Stato |
 |---|---|---|
-| Logo Uomo Vitruviano (`icon.png`, `textures/vexora*.png`, icone `vexora.png`) | disegno di Leonardo (pubblico dominio); autore e fonte di **questa** versione digitale non registrati | da dichiarare |
+| Logo Uomo Vitruviano (`icon.png`, `textures/vitrux*.png`, icone `vitrux.png`) | disegno di Leonardo (pubblico dominio); autore e fonte di **questa** versione digitale non registrati | da dichiarare |
 | `textures/icons/gui/discord.png` | marchio di Discord, rasterizzato dal tracciato vettoriale del logo | marchio altrui: usarlo solo per il link al server; registrare la fonte |
 | `textures/chams.jpg` | da Meteor, sfondo di una nebulosa di origine non indicata | da verificare o sostituire |
 | `textures/steve.png` | volto di Steve (asset di Mojang), da Meteor | soggetto alle regole d'uso di Mojang |
@@ -168,6 +168,6 @@ Manca `CREDITS.md`. Il README nomina solo Meteor. Manca la frase che il progetto
 
 ## 7. Decisioni
 
-1. **Nome:** Vexora.
+1. **Nome:** Vitrux.
 2. **Ambito:** le funzioni restano tutte (Seed XRay, `server-spoof` all'avvio, blocklist di Mojang, opzioni anti-anticheat). Il vincolo "nessun bypass" quindi non è rispettato e non va dichiarato nel README.
 3. **Pixelation:** tolto dal codice. Resta nella storia git e nei jar delle release 1.0.0 e 1.0.1.

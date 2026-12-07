@@ -1,14 +1,14 @@
-# GUI morbida e animata (restyle del tema Vexora)
+# GUI morbida e animata (restyle del tema Vitrux)
 
 ## Intento
-Rendere il pannello dei moduli e il resto dell'interfaccia di Vexora più carini: angoli tondi, ombre morbide, nuovi font, animazioni ovunque, texture animate. Richiesta dell'utente; il motivo oltre all'estetica non è stato detto.
+Rendere il pannello dei moduli e il resto dell'interfaccia di Vitrux più carini: angoli tondi, ombre morbide, nuovi font, animazioni ovunque, texture animate. Richiesta dell'utente; il motivo oltre all'estetica non è stato detto.
 
 ## Obiettivi
 - Angoli tondi e ombre su finestre, righe dei moduli, pulsanti, checkbox, slider, caselle di testo, dropdown, sezioni, tooltip, top bar.
 - Font tondi inclusi nel jar: Nunito per il testo, Fredoka per i titoli. Rajdhani, Comfortaa e JetBrains Mono restano selezionabili.
 - Animazioni (una sola curva ease-out, senza rimbalzo, onda al click o scintille): apertura delle schermate, finestre che entrano una dopo l'altra, hover in dissolvenza, switch a pillola dei moduli, checkbox, dropdown, tooltip.
 - Quarto stile "Sakura", predefinito: superfici scure, un accento rosa, il lilla solo nell'artwork; al massimo 12 petali lenti sullo sfondo e due o tre che cadono dallo switch acceso.
-- Stesso linguaggio nei menu di gioco ridisegnati da Vexora, nei toast e negli sfondi dell'HUD.
+- Stesso linguaggio nei menu di gioco ridisegnati da Vitrux, nei toast e negli sfondi dell'HUD.
 
 ## Non obiettivi
 - Nessuna modifica al comportamento dei moduli.
@@ -38,7 +38,7 @@ Rendere il pannello dei moduli e il resto dell'interfaccia di Vexora più carini
 - **Header** delle finestre a colore pieno (scurito se troppo chiaro) con linea d'accento; logo dello sfondo fermo; titoli dei moduli allineati a sinistra.
 - **Animazioni:** una piccola classe condivisa (easing ease-out e molla, avanzamento in base al tempo del frame). Durate indicative 120-200 ms. Con animazioni spente tutto va subito allo stato finale.
 - **Font:** nuovo default Nunito. Nessun codice di migrazione: si salvano solo i valori diversi dal default, quindi chi usava il default passa a Nunito da solo e chi ha scelto un altro font lo tiene. Fredoka (fuori da `BUILTIN_FONTS`) per i titoli tramite un secondo renderer di testo, solo quando il font scelto è Nunito; il renderer dei titoli è usato anche per misurarli.
-- **Stile Sakura:** nuovo valore di `VexoraStyle`, artwork disegnato da `tools/MakeTextures.java`; particelle animate da codice. I tre stili attuali restano. Chi non ha mai cambiato stile (o è tornato su Night Teal, il vecchio default) passa a Sakura; i colori scelti dall'utente restano.
+- **Stile Sakura:** nuovo valore di `VitruxStyle`, artwork disegnato da `tools/MakeTextures.java`; particelle animate da codice. I tre stili attuali restano. Chi non ha mai cambiato stile (o è tornato su Night Teal, il vecchio default) passa a Sakura; i colori scelti dall'utente restano.
 - **Tema Mono:** prende angoli e animazioni, tiene i suoi colori e i pannelli senza motivo.
 
 ## Scelte emerse dal controllo sul codice
@@ -49,7 +49,7 @@ Rendere il pannello dei moduli e il resto dell'interfaccia di Vexora più carini
 - Entrata delle finestre con dissolvenza e rivelazione dall'alto, senza spostamento, così i click coincidono. La cascata si ripete a ogni apertura, cambio di tab e ritorno da una sottoschermata. 
 - Chiusura di una finestra: il corpo si disegna con l'altezza animata; da chiusa, l'header è tondo su tutti gli angoli. In `ModulesScreen` evidenziazione rientrata e margine inferiore pari al raggio.
 - Switch a pillola sulle righe dei moduli; il pomello si allunga un poco nel tragitto.
-- Sakura va in coda a `VexoraStyle` e imposta anche il colore di sfondo dei pannelli. Particelle in un nuovo `VexoraParticles`, massimo 40, ferme con le animazioni spente. Icone generate da `MakeTextures`; logo e Discord invariati.
+- Sakura va in coda a `VitruxStyle` e imposta anche il colore di sfondo dei pannelli. Particelle in un nuovo `VitruxParticles`, massimo 40, ferme con le animazioni spente. Icone generate da `MakeTextures`; logo e Discord invariati.
 
 ## Fasi
 1. Angoli tondi e ombre nella GUI.

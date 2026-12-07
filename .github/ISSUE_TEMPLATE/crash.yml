@@ -1,5 +1,5 @@
 name: Crash
-description: Report a crash to help us improve Vexora Client.
+description: Report a crash to help us improve Vitrux Client.
 labels: [ crash ]
 body:
   - type: textarea
@@ -20,10 +20,10 @@ body:
     validations:
         required: true
   - type: input
-    id: vexora-version
+    id: vitrux-version
     attributes:
-      label: Vexora Version
-      placeholder: Vexora X.Y.Z (or X.Y.Z-build_number)
+      label: Vitrux Version
+      placeholder: Vitrux X.Y.Z (or X.Y.Z-build_number)
     validations:
       required: true
   - type: input

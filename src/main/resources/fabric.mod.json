@@ -1,52 +1,52 @@
 {
   "schemaVersion": 1,
-  "name": "Vexora Client",
-  "id": "vexora-client",
+  "name": "Vitrux Client",
+  "id": "vitrux-client",
   "version": "${version}",
   "description": "Client based on Meteor Client, specialized in X-ray: ores predicted from the world seed.",
   "authors": [
-    "Vexora Client contributors"
+    "Vitrux Client contributors"
   ],
   "contributors": [
     "Based on Meteor Client by MineGame159, squidoodly, seasnail and the Meteor Development team (GPL-3.0)"
   ],
   "contact": {
-    "homepage": "https://github.com/mrdragon1-code/vexora-client",
-    "sources": "https://github.com/mrdragon1-code/vexora-client",
-    "issues": "https://github.com/mrdragon1-code/vexora-client/issues",
+    "homepage": "https://github.com/mrdragon1-code/vitrux-client",
+    "sources": "https://github.com/mrdragon1-code/vitrux-client",
+    "issues": "https://github.com/mrdragon1-code/vitrux-client/issues",
     "discord": "https://discord.gg/VZaTYw5uN6"
   },
   "license": "GPL-3.0",
-  "icon": "assets/vexora-client/icon.png",
+  "icon": "assets/vitrux-client/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "dev.vexora.client.VexoraClient"
+      "dev.vitrux.client.VitruxClient"
     ],
     "modmenu": [
-      "dev.vexora.client.modintegration.ModMenuIntegration"
+      "dev.vitrux.client.modintegration.ModMenuIntegration"
     ]
   },
   "mixins": [
-    "vexora-client.mixins.json",
-    "vexora-client-baritone.mixins.json",
-    "vexora-client-indigo.mixins.json",
-    "vexora-client-sodium.mixins.json",
-    "vexora-client-lithium.mixins.json",
-    "vexora-client-metallum.mixins.json"
+    "vitrux-client.mixins.json",
+    "vitrux-client-baritone.mixins.json",
+    "vitrux-client-indigo.mixins.json",
+    "vitrux-client-sodium.mixins.json",
+    "vitrux-client-lithium.mixins.json",
+    "vitrux-client-metallum.mixins.json"
   ],
-  "accessWidener": "vexora-client.classtweaker",
+  "accessWidener": "vitrux-client.classtweaker",
   "custom": {
-    "vexora-client:build_number": "${build_number}",
-    "vexora-client:color": "0,200,170",
-    "vexora-client:commit": "${commit}",
+    "vitrux-client:build_number": "${build_number}",
+    "vitrux-client:color": "0,200,170",
+    "vitrux-client:commit": "${commit}",
     "modmenu": {
       "links": {
         "modmenu.discord": "https://discord.gg/VZaTYw5uN6"
       }
     },
     "badoptimizations:cache_hooks": {
-      "lightmap": "dev.vexora.client.modintegration.BadOptimizationsHook"
+      "lightmap": "dev.vitrux.client.modintegration.BadOptimizationsHook"
     }
   },
   "depends": {

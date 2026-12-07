@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.vitrux.client.mixin.baritone",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "dev.vitrux.client.MixinPlugin",
+  "client": [
+    "ComeCommandMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -8,7 +8,7 @@ import java.nio.file.Files;
 import java.util.Random;
 
 /**
- * Draws Vexora's own artwork for each style: menu background, rotating ring, panel overlay, wordmark, and an icon for
+ * Draws Vitrux's own artwork for each style: menu background, rotating ring, panel overlay, wordmark, and an icon for
  * Discord, and the small Discord mark of the title screen. Everything is generated from this file and the images of the
  * client. Run from the repository root with JDK 25:
  * {@code java tools/MakeTextures.java}
@@ -30,8 +30,8 @@ public class MakeTextures {
     static final int W = 1920, H = 1080;
 
     public static void main(String[] args) throws Exception {
-        File assets = new File("src/main/resources/assets/vexora-client");
-        BufferedImage logo = ImageIO.read(new File(assets, "textures/vexora_large.png"));
+        File assets = new File("src/main/resources/assets/vitrux-client");
+        BufferedImage logo = ImageIO.read(new File(assets, "textures/vitrux_large.png"));
         Font rajdhani = Font.createFont(Font.TRUETYPE_FONT, new File(assets, "fonts/Rajdhani Medium.ttf"));
         File icons = new File("tools/discord");
         icons.mkdirs();
@@ -62,7 +62,7 @@ public class MakeTextures {
             for (String smooth : new String[]{"background.png", "ring.png", "wordmark.png"}) {
                 Files.writeString(new File(folder, smooth + ".mcmeta").toPath(), "{\"texture\": {\"blur\": true, \"clamp\": true}}");
             }
-            save(icon(style, logo), icons, "vexora-" + style.id() + ".png");
+            save(icon(style, logo), icons, "vitrux-" + style.id() + ".png");
         }
     }
 
@@ -1217,7 +1217,7 @@ public class MakeTextures {
         do {
             // The faces differ in size at the same point size: shrink until the name has room around it
             g.setFont(font.deriveFont(java.util.Map.of(java.awt.font.TextAttribute.SIZE, points, java.awt.font.TextAttribute.TRACKING, tracking)));
-            glyphs = g.getFont().createGlyphVector(g.getFontRenderContext(), "VEXORA");
+            glyphs = g.getFont().createGlyphVector(g.getFontRenderContext(), "VITRUX");
             ink = glyphs.getVisualBounds();
             points -= 4;
         } while (ink.getWidth() > 760 || ink.getHeight() > 128);

@@ -152,7 +152,7 @@ listOf("api", "implementation", "include").forEach { configName ->
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/vexora-client.classtweaker")
+    accessWidenerPath = file("src/main/resources/vitrux-client.classtweaker")
 }
 
 fun toMinecraftCompat(version: String): String {
@@ -219,7 +219,7 @@ tasks {
         from(launcher.output)
 
         manifest {
-            attributes["Main-Class"] = "dev.vexora.client.Main"
+            attributes["Main-Class"] = "dev.vitrux.client.Main"
         }
     }
 
@@ -236,7 +236,7 @@ tasks {
         if (runErrorProne) {
             options.errorprone {
                 check("NullAway", net.ltgt.gradle.errorprone.CheckSeverity.ERROR)
-                option("NullAway:AnnotatedPackages", "dev.vexora.client")
+                option("NullAway:AnnotatedPackages", "dev.vitrux.client")
                 option("NullAway:JSpecifyMode", "true")
                 // Event handlers are discovered reflectively by Orbit.
                 option("UnusedMethod:ExcludedAnnotations", "meteordevelopment.orbit.EventHandler")
@@ -262,7 +262,7 @@ tasks {
         description = "Applies every mixin without starting the game."
         dependsOn("testClasses")
         classpath = sourceSets.test.get().runtimeClasspath
-        mainClass = "dev.vexora.client.MixinAuditHarness"
+        mainClass = "dev.vitrux.client.MixinAuditHarness"
         javaLauncher = project.extensions.getByType<JavaToolchainService>().launcherFor {
             languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt()))
         }
@@ -281,7 +281,7 @@ tasks {
         description = "Headless smoke test of the ore simulator on a synthetic world."
         dependsOn("testClasses")
         classpath = sourceSets.test.get().runtimeClasspath
-        mainClass = "dev.vexora.client.systems.modules.render.seedxray.OreSimHarness"
+        mainClass = "dev.vitrux.client.systems.modules.render.seedxray.OreSimHarness"
         javaLauncher = project.extensions.getByType<JavaToolchainService>().launcherFor {
             languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt()))
         }

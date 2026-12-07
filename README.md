@@ -1,17 +1,17 @@
-# Vexora Client
+# Vitrux Client
 
 A Fabric client for Minecraft **26.3**, based on [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) and specialized in **X-ray**: it predicts ores from the world seed instead of reading the blocks the server sends.
 
-Vexora is a standalone fork, not a Meteor addon. You do not need Meteor Client, and running both together is not supported. It keeps the upstream module set and adds **Seed XRay**, **Base Finder**, the modules `auto-farm`, `auto-trader`, `chest-tracker`, `new-chunks` and `mace-assist`, privacy changes and its own branding.
+Vitrux is a standalone fork, not a Meteor addon. You do not need Meteor Client, and running both together is not supported. It keeps the upstream module set and adds **Seed XRay**, **Base Finder**, the modules `auto-farm`, `auto-trader`, `chest-tracker`, `new-chunks` and `mace-assist`, privacy changes and its own branding.
 
-**[Download the latest release](https://github.com/mrdragon1-code/vexora-client/releases/latest)**
+**[Download the latest release](https://github.com/mrdragon1-code/vitrux-client/releases/latest)**
 
 [![Join the Discord server](https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VZaTYw5uN6)
 
 ## Install
 
 1. Create a Fabric profile for Minecraft 26.3 (Fabric Loader 0.19.5 or newer, Java 25).
-2. Put the Vexora jar from the release into the `mods` folder. It is the only file needed; [Fabric API](https://modrinth.com/mod/fabric-api) is not required, and having it there as well is fine.
+2. Put the Vitrux jar from the release into the `mods` folder. It is the only file needed; [Fabric API](https://modrinth.com/mod/fabric-api) is not required, and having it there as well is fine.
 3. In game, press **Right Shift** to open the GUI. The **Seed XRay** and **Base Finder** tabs are in the top bar, and the Discord icon at its end opens the server. Among the module windows, **XRay** holds everything that finds ores, blocks and bases: `seed-xray`, `xray`, `base-finder`, `stash-finder`, `block-esp`, `storage-esp` and `tunnel-esp`.
 
 ## Included mods
@@ -30,7 +30,7 @@ The jar brings these with it, so there is nothing else to install for them. If a
 
 ## Styles
 
-Vexora comes with seven looks, each with its own artwork, shapes and motion:
+Vitrux comes with seven looks, each with its own artwork, shapes and motion:
 
 | Style | Idea | In the GUI |
 |---|---|---|
@@ -42,11 +42,11 @@ Vexora comes with seven looks, each with its own artwork, shapes and motion:
 | **Galaxy** | a night of stargazing | planets for switches, stars as ticks, twinkling sky |
 | **Snowfall** | a winter night | icicles under the windows, snowflakes, northern lights in the menus, calm motion |
 
-A style paints the game's menus (artwork, buttons, sliders, checkboxes and tabs) and the Vexora GUI. Pick it with the **Theme** button at the bottom of Minecraft's **Options** screen or with the `style` setting in the Config tab. Colors you changed yourself are kept, texts use Nunito and only titles change face, a font you picked replaces both, and the *Vexora Mono* theme stays black and white. The **Vexora GUI** button next to it opens the GUI, with or without a world. On the title screen the Discord icon beside the small buttons opens the Vexora server. Switch off `vexora-main-menu` to get the vanilla menus back.
+A style paints the game's menus (artwork, buttons, sliders, checkboxes and tabs) and the Vitrux GUI. Pick it with the **Theme** button at the bottom of Minecraft's **Options** screen or with the `style` setting in the Config tab. Colors you changed yourself are kept, texts use Nunito and only titles change face, a font you picked replaces both, and the *Vitrux Mono* theme stays black and white. The **Vitrux GUI** button next to it opens the GUI, with or without a world. On the title screen the Discord icon beside the small buttons opens the Vitrux server. Switch off `vitrux-main-menu` to get the vanilla menus back.
 
 ## Discord presence
 
-The module **discord-presence** (Misc, off by default) shows *Vexora Client* with its icon as your activity on Discord. Switch it on while the Discord app is running; there is nothing to set up. Discord loads the picture from this repository.
+The module **discord-presence** (Misc, off by default) shows *Vitrux Client* with its icon as your activity on Discord. Switch it on while the Discord app is running; there is nothing to set up. Discord loads the picture from this repository.
 
 To show it under another name, create an application in the [Discord developer portal](https://discord.com/developers/applications) and put its *Application ID* into the setting `application-id`. The setting `image-key` takes the https address of a picture, such as the others in [`tools/discord/`](tools/discord), or the name of an art asset uploaded to your application. Switch the module off and on after changing them.
 
@@ -78,7 +78,7 @@ Commands:
 | `.seed`, `.seed <value>`, `.seed detect`, `.seed clear` | Show, set, detect or forget the seed |
 | `.ores`, `.ores <material>` | List the nearest predicted ores |
 | `.ores filter <set or materials>` | Choose what to show, e.g. `.ores filter debris gold` |
-| `.discord` | Open the Vexora Discord server |
+| `.discord` | Open the Vitrux Discord server |
 
 ### Accuracy and limits
 
@@ -106,7 +106,7 @@ Looks through the chunks around you for the blocks a player base is made of, and
 - For each place: the exact spot (a block in its densest part), whether it is *underground*, *on the surface* or *in the sky*, what is there, *Goto* (with Baritone it walks there, without it copies the coordinates) and *Ignore*. *Ignore my position* is for your own base.
 - **Hide villages** and **Hide other generated structures** (abandoned camps, trial chambers, ancient cities, igloos, spawner rooms). A place with a shulker box or an enchanting table is never hidden. Dungeons, mineshafts, strongholds, shipwrecks and the like only hold storage, so they do not qualify when two or three groups are asked.
 - A red banner and a chat line once for every new place; boxes, lines and distances in the world.
-- What it found is remembered on your computer, per world or server and dimension, in `vexora-client/bases/`.
+- What it found is remembered on your computer, per world or server and dimension, in `vitrux-client/bases/`.
 
 It only sees the chunks the server sends, so no farther than the view distance, and a server that hides containers or sends fake blocks does the same to Base Finder. Structures are recognised by a few blocks near them: a base next to a village bell, without shulker box or enchanting table, is left out until you switch *Hide villages* off.
 
@@ -126,7 +126,7 @@ Requires JDK 25.
 ./gradlew verifyMixins     # applies every mixin without starting the game
 ```
 
-For an in-game check, create the file `vexora-client/run-selftest` in the game folder (write `exit` in it to close the game when done) and start a singleplayer world. The result is written to `vexora-client/selftest.txt`.
+For an in-game check, create the file `vitrux-client/run-selftest` in the game folder (write `exit` in it to close the game when done) and start a singleplayer world. The result is written to `vitrux-client/selftest.txt`.
 
 ## Use it responsibly
 
@@ -134,6 +134,6 @@ Many servers forbid X-ray and modified clients. Check the rules of the server yo
 
 ## License
 
-GPL-3.0, see `LICENSE`. Vexora Client is a modified version of Meteor Client by MineGame159, squidoodly, seasnail and the Meteor Development team, changed from December 2026 onwards. Source headers keep the original copyright notices. Bundled libraries, fonts and images are listed in [CREDITS.md](CREDITS.md).
+GPL-3.0, see `LICENSE`. Vitrux Client is a modified version of Meteor Client by MineGame159, squidoodly, seasnail and the Meteor Development team, changed from December 2026 onwards. Source headers keep the original copyright notices. Bundled libraries, fonts and images are listed in [CREDITS.md](CREDITS.md).
 
-Vexora Client is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
+Vitrux Client is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.

@@ -2,7 +2,7 @@
 
 ## Based on Meteor Client
 
-Vexora Client is a modified version of [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) by MineGame159, squidoodly, seasnail and the Meteor Development team, licensed under the GPL-3.0. The Vexora changes date from December 2026 onwards; the git history lists each one. Source headers keep the original copyright notices.
+Vitrux Client is a modified version of [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) by MineGame159, squidoodly, seasnail and the Meteor Development team, licensed under the GPL-3.0. The Vitrux changes date from December 2026 onwards; the git history lists each one. Source headers keep the original copyright notices.
 
 ## Bundled mods and libraries
 
@@ -28,9 +28,9 @@ Vexora Client is a modified version of [Meteor Client](https://github.com/Meteor
 | [Javassist](https://www.javassist.org) | Shigeru Chiba and contributors | Apache-2.0 (chosen) |
 | [Reflections](https://github.com/ronmamo/reflections) | ronmamo | Apache-2.0 (chosen) |
 
-The license texts ship inside the jar, in `assets/vexora-client/licenses/` and next to the fonts. `THIRD-PARTY.txt` there links the source of the GPL and LGPL components at the included version.
+The license texts ship inside the jar, in `assets/vitrux-client/licenses/` and next to the fonts. `THIRD-PARTY.txt` there links the source of the GPL and LGPL components at the included version.
 
-Sodium is not under a free software licence: the PolyForm Shield License allows passing it on, but not for a product that competes with it. Its terms are at <https://polyformproject.org/licenses/shield/1.0.0> and ship in the jar. Anyone who passes the Vexora jar on is bound by them for the Sodium part.
+Sodium is not under a free software licence: the PolyForm Shield License allows passing it on, but not for a product that competes with it. Its terms are at <https://polyformproject.org/licenses/shield/1.0.0> and ship in the jar. Anyone who passes the Vitrux jar on is bound by them for the Sodium part.
 
 ## Fonts
 
@@ -46,11 +46,11 @@ Sodium is not under a free software licence: the PolyForm Shield License allows 
 ## Images
 
 - Logo: based on Leonardo da Vinci's Vitruvian Man, a public domain work. The source of this digital version is not recorded yet.
-- Style artwork (`textures/themes/`) and the Discord application icons (`tools/discord/`): made for Vexora and drawn by `tools/MakeTextures.java`, from code, the Vexora logo and the Rajdhani font.
+- Style artwork (`textures/themes/`) and the Discord application icons (`tools/discord/`): made for Vitrux and drawn by `tools/MakeTextures.java`, from code, the Vitrux logo and the Rajdhani font.
 - Discord icon: the Discord logo is a trademark of Discord Inc. and is used only for the link to the Discord server.
 - `textures/chams.jpg` and `textures/steve.png` come from Meteor Client. Upstream does not state the origin of the first; the second shows Mojang's Steve skin.
 - Other icons, textures, shaders and translations come from Meteor Client (GPL-3.0).
 
 ## Minecraft
 
-Vexora Client is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
+Vitrux Client is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
