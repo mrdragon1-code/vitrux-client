@@ -10,6 +10,8 @@ import dev.vexora.client.settings.*;
 import dev.vexora.client.systems.modules.Categories;
 import dev.vexora.client.systems.modules.Module;
 import dev.vexora.client.utils.player.InvUtils;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -53,6 +55,8 @@ public class AutoTrader extends Module {
         .build()
     );
 
+    /** Offers that gave nothing when tried: no room, or a payment the villager does not accept. */
+    private final IntSet failed = new IntOpenHashSet();
     private int containerId = -1;
     private int timer;
     private int selected = -1;
@@ -80,6 +84,7 @@ public class AutoTrader extends Module {
             selected = -1;
             traded = false;
             stopped = false;
+            failed.clear();
         }
 
         if (stopped || --timer > 0) return;
@@ -95,7 +100,7 @@ public class AutoTrader extends Module {
         if (offers.isEmpty()) return;
 
         for (int i = 0; i < offers.size(); i++) {
-            if (!wanted(offers.get(i)) || !affordable(offers.get(i))) continue;
+            if (failed.contains(i) || !wanted(offers.get(i)) || !affordable(menu, offers.get(i))) continue;
 
             selected = i;
             menu.setSelectionHint(i);
@@ -109,11 +114,12 @@ public class AutoTrader extends Module {
     }
 
     private void take(MerchantMenu menu) {
+        int offer = selected;
         selected = -1;
 
         ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
         if (result.isEmpty()) {
-            stopped = true;
+            failed.add(offer);
             return;
         }
 
@@ -121,9 +127,9 @@ public class AutoTrader extends Module {
         Item item = result.getItem();
         InvUtils.shiftClick().slotId(RESULT_SLOT);
 
-        // Nothing moved: no room for it
+        // A shift click trades until the payment or the room runs out: an untouched result means there is no room
         ItemStack after = menu.getSlot(RESULT_SLOT).getItem();
-        if (after.getItem() == item && after.getCount() == before && InvUtils.findEmpty().slot() == -1) stopped = true;
+        if (after.getItem() == item && after.getCount() == before) failed.add(offer);
         else traded = true;
     }
 
@@ -131,11 +137,17 @@ public class AutoTrader extends Module {
         return !offer.isOutOfStock() && (buy.get().contains(offer.getResult().getItem()) || sell.get().contains(offer.getCostA().getItem()));
     }
 
-    private boolean affordable(MerchantOffer offer) {
-        return has(offer.getCostA()) && (offer.getCostB().isEmpty() || has(offer.getCostB()));
+    private boolean affordable(MerchantMenu menu, MerchantOffer offer) {
+        return has(menu, offer.getCostA()) && (offer.getCostB().isEmpty() || has(menu, offer.getCostB()));
     }
 
-    private boolean has(ItemStack cost) {
-        return InvUtils.find(stack -> stack.getItem() == cost.getItem()).count() >= cost.getCount();
+    /** Counts what the window can pay with: the inventory and what is still lying in the two payment slots. */
+    private boolean has(MerchantMenu menu, ItemStack cost) {
+        int count = 0;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            ItemStack stack = menu.getSlot(i).getItem();
+            if (i != RESULT_SLOT && stack.getItem() == cost.getItem()) count += stack.getCount();
+        }
+        return count >= cost.getCount();
     }
 }

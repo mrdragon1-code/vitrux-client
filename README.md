@@ -2,7 +2,7 @@
 
 A Fabric client for Minecraft **26.3**, based on [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) and specialized in **X-ray**: it predicts ores from the world seed instead of reading the blocks the server sends.
 
-Vexora is a standalone fork, not a Meteor addon. You do not need Meteor Client, and running both together is not supported. It keeps the upstream module set and adds **Seed XRay**, **Base Finder**, privacy changes and its own branding.
+Vexora is a standalone fork, not a Meteor addon. You do not need Meteor Client, and running both together is not supported. It keeps the upstream module set and adds **Seed XRay**, **Base Finder**, the modules `auto-farm`, `auto-trader`, `chest-tracker`, `new-chunks` and `mace-assist`, privacy changes and its own branding.
 
 **[Download the latest release](https://github.com/mrdragon1-code/vexora-client/releases/latest)**
 
