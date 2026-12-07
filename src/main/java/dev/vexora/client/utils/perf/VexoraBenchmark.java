@@ -16,6 +16,9 @@ import dev.vexora.client.systems.modules.render.ESP;
 import dev.vexora.client.systems.modules.render.Nametags;
 import dev.vexora.client.systems.modules.render.StorageESP;
 import dev.vexora.client.systems.modules.render.Tracers;
+import dev.vexora.client.systems.modules.render.TunnelESP;
+import dev.vexora.client.systems.modules.render.VoidESP;
+import dev.vexora.client.systems.modules.render.Xray;
 import dev.vexora.client.systems.modules.render.seedxray.SeedXray;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.EventPriority;
@@ -41,22 +44,28 @@ import static dev.vexora.client.VexoraClient.mc;
 /**
  * Measures frame rates in the same scene every time, only when the file {@code vexora-client/run-benchmark} exists at start.
  * Start the game with a singleplayer world: the player is put in spectator mode above one spot and turns once around during
- * every run, with vertical sync and the frame limit off. Each scenario is measured three times and the median reported, in
+ * every run, with vertical sync and the frame limit off. In the flight scenarios the player flies the same straight line
+ * every run instead, after one pass that is not counted and generates the terrain. Each scenario is measured three times and
+ * the median reported, in
  * {@code vexora-client/bench}. Settings, modules and the player are put back afterwards, or at the next start if the game
  * died in the middle; the world is left in clear weather, around noon.
  */
 public final class VexoraBenchmark {
-    private record Scenario(String name, int renderDistance, boolean heavy) {
+    private record Scenario(String name, int renderDistance, List<Class<? extends Module>> modules, boolean flight) {
     }
 
-    private static final List<Scenario> SCENARIOS = List.of(
-        new Scenario("modules off", 12, false),
-        new Scenario("heavy modules", 12, true),
-        new Scenario("modules off", 32, false),
-        new Scenario("heavy modules", 32, true)
-    );
-
     private static final List<Class<? extends Module>> HEAVY = List.of(SeedXray.class, ESP.class, Tracers.class, Nametags.class, StorageESP.class);
+    private static final List<Class<? extends Module>> SCANNING = List.of(SeedXray.class, StorageESP.class, TunnelESP.class, VoidESP.class);
+
+    private static final List<Scenario> SCENARIOS = List.of(
+        new Scenario("modules off", 12, List.of(), false),
+        new Scenario("heavy modules", 12, HEAVY, false),
+        new Scenario("xray", 12, List.of(Xray.class), false),
+        new Scenario("flight, modules off", 12, List.of(), true),
+        new Scenario("flight, scanning modules", 12, SCANNING, true),
+        new Scenario("modules off", 32, List.of(), false),
+        new Scenario("heavy modules", 32, HEAVY, false)
+    );
 
     private static final int RUNS = 3;
     private static final int FIRST_WARMUP_TICKS = 20 * 30;
@@ -64,6 +73,8 @@ public final class VexoraBenchmark {
     private static final int MEASURE_TICKS = 20 * 45;
     private static final long TURN_NANOS = MEASURE_TICKS * 50_000_000L;
     private static final float SPOT_X = 0.5f, SPOT_Y = 140, SPOT_Z = 0.5f, PITCH = 20;
+    private static final double FLIGHT_BLOCKS_PER_TICK = 1.5;
+    private static final float FLIGHT_YAW = -90; // towards positive x
 
     private final FrameTimes frames = new FrameTimes(1 << 19);
     private final List<FrameTimes.Summary> runs = new ArrayList<>();
@@ -74,6 +85,7 @@ public final class VexoraBenchmark {
     private boolean started;
     private boolean finished;
     private boolean measuring;
+    private boolean rehearsed;
     private long measureStart;
     private int scenario;
     private int ticks;
@@ -130,6 +142,7 @@ public final class VexoraBenchmark {
             if (measuring) log("run interrupted by a screen or a slowed window, it starts again");
             measuring = false;
             ticks = 0;
+            returnToSpot();
             return;
         }
 
@@ -142,6 +155,9 @@ public final class VexoraBenchmark {
             measuring = false;
             ticks = 0;
             endRun();
+        } else if (measuring && SCENARIOS.get(scenario).flight()) {
+            mc.player.setDeltaMovement(0, 0, 0);
+            mc.player.setPos(mc.player.getX() + FLIGHT_BLOCKS_PER_TICK, SPOT_Y, SPOT_Z);
         }
     }
 
@@ -151,7 +167,7 @@ public final class VexoraBenchmark {
 
         long now = System.nanoTime();
         float turned = measuring ? (float) (360.0 * Math.min(now - measureStart, TURN_NANOS) / TURN_NANOS) : 0;
-        mc.player.setYRot(turned);
+        mc.player.setYRot(SCENARIOS.get(scenario).flight() ? FLIGHT_YAW : turned);
         mc.player.setXRot(PITCH);
         if (measuring) frames.frame(now);
     }
@@ -176,12 +192,12 @@ public final class VexoraBenchmark {
         mc.options.framerateLimit().set(260); // the top of the slider: unlimited
         mc.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
         command("gamemode spectator @a");
-        command("execute in minecraft:overworld run tp @a " + SPOT_X + " " + SPOT_Y + " " + SPOT_Z + " 0 " + PITCH);
+        returnToSpot();
         command("weather clear 999999");
 
         log("Minecraft " + SharedConstants.getCurrentVersion().name() + ", Java " + System.getProperty("java.version")
             + ", window " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight() + ", mods: " + mods());
-        log("each run: " + MEASURE_TICKS / 20 + " s, one turn; vertical sync and frame limit off");
+        log("each run: " + MEASURE_TICKS / 20 + " s, one turn or one flight; vertical sync and frame limit off");
         csv.add("scenario,render_distance,run,frames,average_fps,low_1_fps,low_01_fps,p99_ms,worst_ms");
         prepareScenario();
     }
@@ -191,17 +207,22 @@ public final class VexoraBenchmark {
         mc.options.renderDistance().set(current.renderDistance());
         mc.options.broadcastOptions();
         for (Module module : List.copyOf(Modules.get().getActive())) module.disable();
-        if (current.heavy()) {
-            for (Class<? extends Module> type : HEAVY) Modules.get().get(type).enable();
-        }
-        Hud.get().active = current.heavy();
+        for (Class<? extends Module> type : current.modules()) Modules.get().get(type).enable();
+        Hud.get().active = !current.modules().isEmpty();
+        returnToSpot();
         command("time set noon");
         runs.clear();
+        rehearsed = false;
         ticks = 0;
     }
 
     private void endRun() {
         Scenario current = SCENARIOS.get(scenario);
+        returnToSpot();
+        if (current.flight() && !rehearsed) {
+            rehearsed = true;
+            return;
+        }
         FrameTimes.Summary run = frames.summary();
         runs.add(run);
         csv.add(String.format(Locale.ROOT, "%s,%d,%d,%d,%.1f,%.1f,%.1f,%.2f,%.2f", current.name(), current.renderDistance(), runs.size(),
@@ -216,6 +237,10 @@ public final class VexoraBenchmark {
             median(FrameTimes.Summary::low1Fps), median(FrameTimes.Summary::low01Fps), median(FrameTimes.Summary::p99Millis)));
         if (++scenario < SCENARIOS.size()) prepareScenario();
         else finish();
+    }
+
+    private void returnToSpot() {
+        command("execute in minecraft:overworld run tp @a " + SPOT_X + " " + SPOT_Y + " " + SPOT_Z + " 0 " + PITCH);
     }
 
     private static String line(double average, double low1, double low01, double p99) {
