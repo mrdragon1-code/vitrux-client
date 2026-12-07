@@ -14,6 +14,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 
 public class CustomTextRenderer implements TextRenderer {
     public static final Color SHADOW_COLOR = new Color(60, 60, 60, 180);
@@ -22,23 +24,45 @@ public class CustomTextRenderer implements TextRenderer {
 
     public final FontFace fontFace;
 
-    private final Font[] fonts;
+    /** Height of text at scale 1, in pixels. */
+    private static final int BASE_HEIGHT = 18;
+    /** Height of the glyphs of text that is scaled or moved after it is laid out, such as nametags in the world. */
+    private static final int WORLD_HEIGHT = 36;
+    private static final int MIN_HEIGHT = 6, MAX_HEIGHT = 128;
+    private static final int KEPT_SIZES = 8;
+
+    private final ByteBuffer buffer;
+    /** The glyphs of the sizes in use, the least recently used first. */
+    private final LinkedHashMap<Integer, Font> fonts = new LinkedHashMap<>(16, 0.75f, true);
     private Font font;
 
     private boolean building;
     private boolean scaleOnly;
-    private double fontScale = 1;
+    private boolean snap;
     private double scale = 1;
 
     public CustomTextRenderer(FontFace fontFace) throws IOException {
         this.fontFace = fontFace;
+        this.buffer = fontFace.readToDirectByteBuffer();
 
-        ByteBuffer buffer = fontFace.readToDirectByteBuffer();
+        // Made now, so that a face that cannot be read fails here
+        atHeight(BASE_HEIGHT);
+    }
 
-        fonts = new Font[5];
-        for (int i = 0; i < fonts.length; i++) {
-            fonts[i] = new Font(buffer, (int) Math.round(27 * ((i * 0.5) + 1)));
+    private Font atHeight(int height) {
+        Font font = fonts.get(height);
+        if (font != null) return font;
+
+        // Room is made before, so that the one asked for is never the one thrown away
+        if (fonts.size() >= KEPT_SIZES) {
+            Iterator<Font> eldest = fonts.values().iterator();
+            eldest.next().texture.close();
+            eldest.remove();
         }
+
+        font = new Font(buffer, height);
+        fonts.put(height, font);
+        return font;
     }
 
     @Override
@@ -52,57 +76,46 @@ public class CustomTextRenderer implements TextRenderer {
 
         if (!scaleOnly) mesh.begin();
 
-        if (big) {
-            this.font = fonts[fonts.length - 1];
-        } else {
-            double scaleA = Math.floor(scale * 10) / 10;
-
-            int scaleI;
-            if (scaleA >= 3) scaleI = 5;
-            else if (scaleA >= 2.5) scaleI = 4;
-            else if (scaleA >= 2) scaleI = 3;
-            else if (scaleA >= 1.5) scaleI = 2;
-            else scaleI = 1;
-
-            font = fonts[scaleI - 1];
-        }
+        // Glyphs of the very size they are shown at are sharp; text under a transform has no one size on screen
+        snap = Font.onPixels();
+        int height = snap ? (int) Math.round(BASE_HEIGHT * scale) : WORLD_HEIGHT;
+        font = atHeight(Math.clamp(height, MIN_HEIGHT, MAX_HEIGHT));
 
         this.building = true;
         this.scaleOnly = scaleOnly;
-
-        this.fontScale = font.getHeight() / 27.0;
-        this.scale = 1 + (scale - fontScale) / fontScale;
+        this.scale = scale;
     }
 
     @Override
     public double getWidth(String text, int length, boolean shadow) {
         if (text.isEmpty()) return 0;
 
-        Font font = building ? this.font : fonts[0];
-        return (font.getWidth(text, length) + (shadow ? 1 : 0)) * scale / 1.5;
+        Font font = building ? this.font : atHeight(BASE_HEIGHT);
+        return (font.getWidth(text, length) * BASE_HEIGHT / font.getHeight() + (shadow ? 1 / 1.5 : 0)) * scale;
     }
 
     @Override
     public double getHeight(boolean shadow) {
-        Font font = building ? this.font : fonts[0];
-        return (font.getHeight() + 1 + (shadow ? 1 : 0)) * scale / 1.5;
+        return (BASE_HEIGHT + (shadow ? 2 : 1) / 1.5) * scale;
     }
 
     @Override
     public double render(String text, double x, double y, Color color, boolean shadow) {
         if (!building) throw new RuntimeException("VanillaTextRenderer.render() called without calling begin()");
 
+        double glyphScale = BASE_HEIGHT * scale / font.getHeight();
+
         double width;
         if (shadow) {
             int preShadowA = SHADOW_COLOR.a;
             SHADOW_COLOR.a = (int) (color.a / 255.0 * preShadowA);
 
-            width = font.render(mesh, text, x + fontScale * scale / 1.5, y + fontScale * scale / 1.5, SHADOW_COLOR, scale / 1.5);
-            font.render(mesh, text, x, y, color, scale / 1.5);
+            width = font.render(mesh, text, x + scale / 1.5, y + scale / 1.5, SHADOW_COLOR, glyphScale, snap);
+            font.render(mesh, text, x, y, color, glyphScale, snap);
 
             SHADOW_COLOR.a = preShadowA;
         } else {
-            width = font.render(mesh, text, x, y, color, scale / 1.5);
+            width = font.render(mesh, text, x, y, color, glyphScale, snap);
         }
 
         return width;
@@ -133,8 +146,7 @@ public class CustomTextRenderer implements TextRenderer {
     }
 
     public void destroy() {
-        for (Font font : this.fonts) {
-            font.texture.close();
-        }
+        for (Font font : fonts.values()) font.texture.close();
+        fonts.clear();
     }
 }

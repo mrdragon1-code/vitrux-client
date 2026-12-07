@@ -43,6 +43,7 @@ public class HudRenderer {
     public static final HudRenderer INSTANCE = new HudRenderer();
 
     private static final double SCALE_TO_HEIGHT = 1.0 / 18.0;
+    private static final int MIN_GLYPH_HEIGHT = 6, MAX_GLYPH_HEIGHT = 128;
 
     private final Hud hud = Hud.get();
     private final List<Runnable> postTasks = new ArrayList<>();
@@ -164,6 +165,8 @@ public class HudRenderer {
 
         Font font = fontHolder.font;
         MeshBuilder mesh = fontHolder.getMesh();
+        double glyphScale = logicalHeight(scale) * scale / font.getHeight();
+        boolean snap = Font.onPixels();
 
         double width;
 
@@ -171,12 +174,12 @@ public class HudRenderer {
             int preShadowA = CustomTextRenderer.SHADOW_COLOR.a;
             CustomTextRenderer.SHADOW_COLOR.a = (int) (color.a / 255.0 * preShadowA);
 
-            width = font.render(mesh, text, x + 1, y + 1, CustomTextRenderer.SHADOW_COLOR, scale);
-            font.render(mesh, text, x, y, color, scale);
+            width = font.render(mesh, text, x + 1, y + 1, CustomTextRenderer.SHADOW_COLOR, glyphScale, snap);
+            font.render(mesh, text, x, y, color, glyphScale, snap);
 
             CustomTextRenderer.SHADOW_COLOR.a = preShadowA;
         } else {
-            width = font.render(mesh, text, x, y, color, scale);
+            width = font.render(mesh, text, x, y, color, glyphScale, snap);
         }
 
         return width;
@@ -190,8 +193,10 @@ public class HudRenderer {
         if (text.isEmpty()) return 0;
 
         if (hud.hasCustomFont()) {
-            double width = getFont(scale).getWidth(text, text.length());
-            return width * (scale == -1 ? hud.getTextScale() : scale) + (shadow ? 1 : 0);
+            double actual = scale == -1 ? hud.getTextScale() : scale;
+            Font font = getFont(actual);
+            double width = font.getWidth(text, text.length()) * logicalHeight(actual) / font.getHeight();
+            return width * actual + (shadow ? 1 : 0);
         }
 
         VanillaTextRenderer.INSTANCE.scale = (scale == -1 ? hud.getTextScale() : scale) * 2;
@@ -212,8 +217,8 @@ public class HudRenderer {
 
     public double textHeight(boolean shadow, double scale) {
         if (hud.hasCustomFont()) {
-            double height = getFont(scale).getHeight() + 1;
-            return (height + (shadow ? 1 : 0)) * (scale == -1 ? hud.getTextScale() : scale);
+            double actual = scale == -1 ? hud.getTextScale() : scale;
+            return (logicalHeight(actual) + 1 + (shadow ? 1 : 0)) * actual;
         }
 
         VanillaTextRenderer.INSTANCE.scale = (scale == -1 ? hud.getTextScale() : scale) * 2;
@@ -277,9 +282,9 @@ public class HudRenderer {
     }
 
     private FontHolder getFontHolder(double scale, boolean render) {
-        // Calculate font height
+        // The glyphs are made at the height they are drawn at, so that they stay sharp
         if (scale == -1) scale = hud.getTextScale();
-        int height = (int) Math.round(scale / SCALE_TO_HEIGHT);
+        int height = (int) Math.clamp(Math.round(logicalHeight(scale) * scale), MIN_GLYPH_HEIGHT, MAX_GLYPH_HEIGHT);
 
         // Check fonts in use
         FontHolder fontHolder = fontsInUse.get(height);
@@ -302,6 +307,11 @@ public class HudRenderer {
 
         // Otherwise get from cache
         return fontCache.getUnchecked(height);
+    }
+
+    /** The height the layout of the HUD counts with; text is drawn this many pixels high times the scale. */
+    private static int logicalHeight(double scale) {
+        return (int) Math.round(scale / SCALE_TO_HEIGHT);
     }
 
     private Font getFont(double scale) {
