@@ -210,6 +210,9 @@ public class StashFinder extends Module {
     /** Where the list of the world it was loaded in is saved, or null before the first load. */
     private Path folder;
     private boolean unsaved;
+    private Future<?> pendingWrite;
+    /** Set by the writer thread: the list on disk is not the one last handed to it, so it is written again. */
+    private volatile boolean writeFailed;
     private int saveTimer;
 
     public StashFinder() {
@@ -224,13 +227,17 @@ public class StashFinder extends Module {
     @Override
     public void onDeactivate() {
         // Also runs when the world is left or the game closes: wait, or the last finds are lost
-        if (unsaved) flush(true);
+        awaitWrite();
+        if (unsaved || writeFailed) {
+            flush();
+            awaitWrite();
+        }
     }
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
         // Travelling finds chunk after chunk: write the list every few seconds, not at each of them
-        if (unsaved && ++saveTimer >= 100) flush(false);
+        if ((unsaved || writeFailed) && ++saveTimer >= 100) flush();
 
         if (!clearTracesBind.get().isPressed()) return;
         tracerPositions.clear();
@@ -361,7 +368,9 @@ public class StashFinder extends Module {
                     table.clear();
                     fillTable(theme, table);
 
-                    flush(false);
+                    flush();
+                    // Switched off, nothing else would wait for this write
+                    if (!isActive()) awaitWrite();
                 }
             };
 
@@ -370,6 +379,10 @@ public class StashFinder extends Module {
     }
 
     private void load() {
+        // A list still being written may be the very one about to be read
+        awaitWrite();
+        writeFailed = false;
+
         // Nothing of the world left before may be carried into this one
         chunks = new ArrayList<>();
         tracerPositions.clear();
@@ -417,7 +430,7 @@ public class StashFinder extends Module {
         }
     }
 
-    private void flush(boolean wait) {
+    private void flush() {
         if (folder == null) return;
         unsaved = false;
         saveTimer = 0;
@@ -425,7 +438,7 @@ public class StashFinder extends Module {
         // The entries are not changed once found, so a copy of the list is enough
         List<Chunk> snapshot = new ArrayList<>(chunks);
         Path target = folder;
-        Future<?> done = VexoraExecutor.write(() -> {
+        pendingWrite = VexoraExecutor.write(() -> {
             try {
                 Files.createDirectories(target);
                 save(target.resolve("stashes.json"), writer -> GSON.toJson(snapshot, writer));
@@ -434,14 +447,19 @@ public class StashFinder extends Module {
                     writer.newLine();
                     for (Chunk chunk : snapshot) chunk.write(writer);
                 });
+                writeFailed = false;
             } catch (IOException e) {
+                writeFailed = true;
                 VexoraClient.LOG.error("Error while writing the stash list", e);
             }
         });
+    }
 
-        if (!wait) return;
+    private void awaitWrite() {
+        if (pendingWrite == null) return;
+
         try {
-            done.get(5, TimeUnit.SECONDS);
+            pendingWrite.get(5, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (ExecutionException | TimeoutException e) {

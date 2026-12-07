@@ -43,6 +43,7 @@ public abstract class WWindow extends WVerticalList {
     protected double movedX, movedY;
 
     private boolean propagateEventsExpanded;
+    private Cell<WView> viewCell;
 
     public WWindow(WWidget icon, String title) {
         this.icon = icon;
@@ -55,8 +56,8 @@ public abstract class WWindow extends WVerticalList {
         header.theme = theme;
         super.add(header).expandWidgetX().widget();
 
-        // Rows that reach the sides still leave the rounded corners of the bottom free
-        view = super.add(theme.view()).expandX().pad(padding).padBottom(Math.max(padding, theme.cornerRadius() * 0.75)).widget();
+        viewCell = super.add(theme.view()).expandX().pad(padding);
+        view = viewCell.widget();
 
         if (id != null) {
             expanded = theme.getWindowConfig(id).expanded;
@@ -65,6 +66,14 @@ public abstract class WWindow extends WVerticalList {
     }
 
     protected abstract WHeader header(WWidget icon);
+
+    @Override
+    protected void onCalculateSize() {
+        // Rows that reach the sides still leave the rounded corners of the bottom free. Set at every layout: the
+        // corners change with the style
+        viewCell.padBottom(Math.max(padding, theme.cornerRadius() * 0.75));
+        super.onCalculateSize();
+    }
 
     @Override
     public <T extends WWidget> Cell<T> add(T widget) {
