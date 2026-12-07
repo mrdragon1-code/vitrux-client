@@ -56,6 +56,20 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
         disableHoverColor = false;
     }
 
+    /** The frame time as animations see it: scaled by their speed, and long enough to finish them when they are off. */
+    public double animationDelta(double delta) {
+        return delta;
+    }
+
+    public boolean animated() {
+        return true;
+    }
+
+    /** Radius of the corners of windows, before scaling; 0 keeps everything square. */
+    public double cornerRadius() {
+        return 0;
+    }
+
     // Widgets
 
     public abstract WWindow window(WWidget icon, String title);
@@ -311,6 +325,10 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
 
     public abstract TextRenderer textRenderer();
 
+    public TextRenderer titleTextRenderer() {
+        return textRenderer();
+    }
+
     public abstract double scale(double value);
 
     public abstract boolean categoryIcons();
@@ -320,7 +338,7 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
     public abstract boolean hideHUD();
 
     public double textWidth(String text, int length, boolean title) {
-        return scale(textRenderer().getWidth(text, length, false) * (title ? TITLE_TEXT_SCALE : 1));
+        return scale((title ? titleTextRenderer() : textRenderer()).getWidth(text, length, false) * (title ? TITLE_TEXT_SCALE : 1));
     }
 
     public double textWidth(String text) {
@@ -328,7 +346,7 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
     }
 
     public double textHeight(boolean title) {
-        return scale(textRenderer().getHeight() * (title ? TITLE_TEXT_SCALE : 1));
+        return scale((title ? titleTextRenderer() : textRenderer()).getHeight() * (title ? TITLE_TEXT_SCALE : 1));
     }
 
     public double textHeight() {

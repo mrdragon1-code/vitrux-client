@@ -555,7 +555,7 @@ public class KeyboardHud extends HudElement {
         backgroundColor.get().update();
 
         if (background.get()) {
-            renderer.quad(x, y, getWidth(), getHeight(), getColor(backgroundColor.get(), mutableColor));
+            renderer.background(x, y, getWidth(), getHeight(), getColor(backgroundColor.get(), mutableColor));
         }
 
         double s = scale.get();

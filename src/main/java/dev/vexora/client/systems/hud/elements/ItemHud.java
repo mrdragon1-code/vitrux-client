@@ -102,7 +102,7 @@ public class ItemHud extends HudElement {
             renderer.post(() -> render(renderer, itemStack, x, y));
         }
 
-        if (background.get()) renderer.quad(x, y, getWidth(), getHeight(), backgroundColor.get());
+        if (background.get()) renderer.background(x, y, getWidth(), getHeight(), backgroundColor.get());
     }
 
     private void render(HudRenderer renderer, ItemStack itemStack, int x, int y) {

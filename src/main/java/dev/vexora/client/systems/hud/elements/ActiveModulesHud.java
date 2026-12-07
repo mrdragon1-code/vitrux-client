@@ -5,6 +5,7 @@
 
 package dev.vexora.client.systems.hud.elements;
 
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.settings.*;
 import dev.vexora.client.systems.hud.*;
 import dev.vexora.client.systems.modules.Module;
@@ -333,11 +334,35 @@ public class ActiveModulesHud extends HudElement {
         }
 
         if (background.get()) {
-            renderer.quad( x - 2, lineStartY, textLength + 4, lineHeight, backgroundColor.get());
+            // Whole pixels, so that the fade of one line does not leave a seam against the next
+            double top = Math.round(lineStartY);
+            renderer.background(x - 2, top, textLength + 4, Math.round(lineStartY + lineHeight) - top, outerCorners(renderer, index, x, textLength), backgroundColor.get());
         }
 
         prevTextLength = textLength;
         prevColor = color;
+    }
+
+    /** The corners of a line that are on the outline of the whole list: those that stick out past the line beside. */
+    private int outerCorners(HudRenderer renderer, int index, double x, double length) {
+        int corners = 0;
+
+        if (index == 0) corners |= Renderer2D.TOP;
+        else {
+            if (x < lastX - 0.5) corners |= Renderer2D.TOP_LEFT;
+            if (x + length > lastX + prevTextLength + 0.5) corners |= Renderer2D.TOP_RIGHT;
+        }
+
+        if (index == modules.size() - 1) corners |= Renderer2D.BOTTOM;
+        else {
+            double nextLength = getModuleWidth(renderer, modules.get(index + 1));
+            double nextX = this.x + alignX(nextLength, alignment.get());
+
+            if (x < nextX - 0.5) corners |= Renderer2D.BOTTOM_LEFT;
+            if (x + length > nextX + nextLength + 0.5) corners |= Renderer2D.BOTTOM_RIGHT;
+        }
+
+        return corners;
     }
 
     private double getModuleWidth(HudRenderer renderer, Module module) {

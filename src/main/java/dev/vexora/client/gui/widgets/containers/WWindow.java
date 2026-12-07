@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.widgets.containers;
 
+import dev.vexora.client.gui.utils.Animation;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.utils.Cell;
 import dev.vexora.client.gui.utils.WindowConfig;
@@ -35,6 +36,8 @@ public abstract class WWindow extends WVerticalList {
     protected boolean dragged;
 
     protected double animProgress = 1;
+    /** How far the window has come into view since the screen opened. */
+    private double reveal = 1;
 
     protected boolean moved = false;
     protected double movedX, movedY;
@@ -52,7 +55,8 @@ public abstract class WWindow extends WVerticalList {
         header.theme = theme;
         super.add(header).expandWidgetX().widget();
 
-        view = super.add(theme.view()).expandX().pad(padding).widget();
+        // Rows that reach the sides still leave the rounded corners of the bottom free
+        view = super.add(theme.view()).expandX().pad(padding).padBottom(Math.max(padding, theme.cornerRadius() * 0.75)).widget();
 
         if (id != null) {
             expanded = theme.getWindowConfig(id).expanded;
@@ -111,15 +115,40 @@ public abstract class WWindow extends WVerticalList {
     }
 
     @Override
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        // While the window is entering, only what already shows of it can be clicked
+        if (reveal < 1 && click.y() > y + visibleHeight()) return false;
+
+        return super.mouseClicked(click, doubled);
+    }
+
+    @Override
     public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (!visible) return true;
 
-        boolean scissor = (animProgress != 0 && animProgress != 1) || (expanded && animProgress != 1);
-        if (scissor) renderer.scissorStart(x, y, width, (height - header.height) * animProgress + header.height);
+        reveal = renderer.nextEntrance();
+        if (reveal <= 0) return false;
+
+        // The window fades in and opens from the top; it never moves, so clicks land where it is seen
+        double alpha = renderer.pushAlpha(reveal);
+        renderFrame(renderer);
+
+        boolean scissor = reveal < 1 || (animProgress != 0 && animProgress != 1) || (expanded && animProgress != 1);
+        if (scissor) renderer.scissorStart(x, y, width, Math.max(1, visibleHeight()));
         boolean toReturn = super.render(renderer, mouseX, mouseY, delta);
         if (scissor) renderer.scissorEnd();
 
+        renderer.popAlpha(alpha);
         return toReturn;
+    }
+
+    /** Drawn before the window and not clipped by it. */
+    protected void renderFrame(GuiRenderer renderer) {
+    }
+
+    /** Height of what shows of the window while it enters, folds and unfolds. */
+    protected double visibleHeight() {
+        return ((height - header.height) * Animation.easeOut(animProgress) + header.height) * reveal;
     }
 
     @Override
@@ -236,7 +265,7 @@ public abstract class WWindow extends WVerticalList {
 
         @Override
         public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-            animProgress += (expanded ? 1 : -1) * delta * 14;
+            animProgress += (expanded ? 1 : -1) * renderer.delta * 6;
             animProgress = Mth.clamp(animProgress, 0, 1);
 
             triangle.rotation = (1 - animProgress) * -90;

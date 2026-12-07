@@ -18,9 +18,10 @@ public class WVexoraConfirmedMinus extends WConfirmedMinus implements VexoraWidg
         double pad = pad();
         double s = theme.scale(3);
 
-        Color outline = theme.outlineColor.get(pressed, mouseOver);
-        Color fg = pressedOnce ? theme.backgroundColor.get(pressed, mouseOver) : theme().minusColor.get();
-        Color bg = pressedOnce ? theme().minusColor.get() : theme.backgroundColor.get(pressed, mouseOver);
+        double hover = hover(renderer, this, mouseOver);
+        Color outline = theme.outlineColor.blend(pressed, hover);
+        Color fg = pressedOnce ? theme.backgroundColor.blend(pressed, hover) : theme.minusColor.get();
+        Color bg = pressedOnce ? theme.minusColor.get() : theme.backgroundColor.blend(pressed, hover);
 
         renderBackground(renderer, this, outline, bg);
         renderer.quad(x + pad, y + height / 2 - s / 2, width - pad * 2, s, fg);

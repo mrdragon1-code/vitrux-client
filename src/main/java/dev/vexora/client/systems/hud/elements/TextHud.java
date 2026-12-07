@@ -246,7 +246,7 @@ public class TextHud extends HudElement {
         }
 
         if (background.get()) {
-            renderer.quad(this.x, y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(this.x, y, getWidth(), getHeight(), backgroundColor.get());
         }
     }
 

@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.themes.vexora;
 
+import dev.vexora.client.gui.utils.Animation;
 import dev.vexora.client.gui.DefaultSettingsWidgetFactory;
 import dev.vexora.client.gui.GuiTheme;
 import dev.vexora.client.gui.VexoraStyle;
@@ -25,6 +26,7 @@ import dev.vexora.client.gui.widgets.input.WDropdown;
 import dev.vexora.client.gui.widgets.input.WSlider;
 import dev.vexora.client.gui.widgets.input.WTextBox;
 import dev.vexora.client.gui.widgets.pressable.*;
+import dev.vexora.client.renderer.Fonts;
 import dev.vexora.client.renderer.text.TextRenderer;
 import dev.vexora.client.settings.*;
 import dev.vexora.client.systems.accounts.Account;
@@ -51,6 +53,15 @@ public class VexoraGuiTheme extends GuiTheme {
 
     // General
 
+    /** The style whose colours were last put on the settings: only those are replaced when the style changes. */
+    private final Setting<VexoraStyle> appliedStyle = sgGeneral.add(new EnumSetting.Builder<VexoraStyle>()
+        .name("applied-style")
+        .description("Style the colors were last taken from.")
+        .defaultValue(VexoraStyle.Sakura)
+        .visible(() -> false)
+        .build()
+    );
+
     public final Setting<Double> scale = sgGeneral.add(new DoubleSetting.Builder()
         .name("scale")
         .description("Scale of the GUI.")
@@ -64,10 +75,39 @@ public class VexoraGuiTheme extends GuiTheme {
         .build()
     );
 
+    public final Setting<Integer> corners = sgGeneral.add(new IntSetting.Builder()
+        .name("corner-radius")
+        .description("How round the corners of the GUI are. 0 makes everything square.")
+        .defaultValue(12)
+        .range(0, 16)
+        .sliderRange(0, 16)
+        .onChanged(_ -> {
+            if (mc.gui.screen() instanceof WidgetScreen widgetScreen) widgetScreen.invalidate();
+        })
+        .build()
+    );
+
+    public final Setting<Boolean> animations = sgGeneral.add(new BoolSetting.Builder()
+        .name("animations")
+        .description("Windows, switches and buttons move and fade. Switched off, everything changes at once.")
+        .defaultValue(true)
+        .build()
+    );
+
+    public final Setting<Double> animationSpeed = sgGeneral.add(new DoubleSetting.Builder()
+        .name("animation-speed")
+        .description("How fast the animations of the GUI run.")
+        .defaultValue(1)
+        .range(0.25, 3)
+        .sliderRange(0.25, 3)
+        .visible(animations::get)
+        .build()
+    );
+
     public final Setting<AlignmentX> moduleAlignment = sgGeneral.add(new EnumSetting.Builder<AlignmentX>()
         .name("module-alignment")
         .description("How module titles are aligned.")
-        .defaultValue(AlignmentX.Center)
+        .defaultValue(AlignmentX.Left)
         .build()
     );
 
@@ -94,58 +134,58 @@ public class VexoraGuiTheme extends GuiTheme {
 
     // Colors
 
-    public final Setting<SettingColor> accentColor = color("accent", "Main color of the GUI.", new SettingColor(0, 200, 170));
-    public final Setting<SettingColor> headerColor = color("header", "Color of window headers.", new SettingColor(0, 200, 170));
-    public final Setting<SettingColor> checkboxColor = color("checkbox", "Color of checkbox.", new SettingColor(0, 200, 170));
-    public final Setting<SettingColor> plusColor = color("plus", "Color of plus button.", new SettingColor(50, 255, 50));
-    public final Setting<SettingColor> minusColor = color("minus", "Color of minus button.", new SettingColor(255, 50, 50));
+    public final Setting<SettingColor> accentColor = color("accent", "Main color of the GUI.", new SettingColor(VexoraStyle.Sakura.accent));
+    public final Setting<SettingColor> headerColor = color("header", "Color of window headers.", new SettingColor(VexoraStyle.Sakura.header));
+    public final Setting<SettingColor> checkboxColor = color("checkbox", "Color of checkbox.", new SettingColor(VexoraStyle.Sakura.accent));
+    public final Setting<SettingColor> plusColor = color("plus", "Color of plus button.", new SettingColor(120, 200, 140));
+    public final Setting<SettingColor> minusColor = color("minus", "Color of minus button.", new SettingColor(220, 100, 100));
     public final Setting<SettingColor> favoriteColor = color("favorite", "Color of checked favorite button.", new SettingColor(250, 215, 0));
 
     // Text
 
-    public final Setting<SettingColor> textColor = color(sgTextColors, "text", "Color of text.", new SettingColor(255, 255, 255));
-    public final Setting<SettingColor> textSecondaryColor = color(sgTextColors, "text-secondary-text", "Color of secondary text.", new SettingColor(150, 150, 150));
+    public final Setting<SettingColor> textColor = color(sgTextColors, "text", "Color of text.", new SettingColor(VexoraStyle.Sakura.surfaces.text()));
+    public final Setting<SettingColor> textSecondaryColor = color(sgTextColors, "text-secondary-text", "Color of secondary text.", new SettingColor(VexoraStyle.Sakura.surfaces.textSecondary()));
     public final Setting<SettingColor> textHighlightColor = color(sgTextColors, "text-highlight", "Color of text highlighting.", new SettingColor(45, 125, 245, 100));
-    public final Setting<SettingColor> titleTextColor = color(sgTextColors, "title-text", "Color of title text.", new SettingColor(255, 255, 255));
+    public final Setting<SettingColor> titleTextColor = color(sgTextColors, "title-text", "Color of title text.", new SettingColor(VexoraStyle.Sakura.surfaces.text()));
     public final Setting<SettingColor> loggedInColor = color(sgTextColors, "logged-in-text", "Color of logged in account name.", new SettingColor(45, 225, 45));
-    public final Setting<SettingColor> placeholderColor = color(sgTextColors, "placeholder", "Color of placeholder text.", new SettingColor(255, 255, 255, 20));
+    public final Setting<SettingColor> placeholderColor = color(sgTextColors, "placeholder", "Color of placeholder text.", new SettingColor(VexoraStyle.Sakura.surfaces.placeholder()));
 
     // Background
 
     public final ThreeStateColorSetting backgroundColor = new ThreeStateColorSetting(
         sgBackgroundColors,
         "background",
-        new SettingColor(20, 20, 20, 200),
-        new SettingColor(30, 30, 30, 200),
-        new SettingColor(40, 40, 40, 200)
+        new SettingColor(VexoraStyle.Sakura.surfaces.background()),
+        new SettingColor(VexoraStyle.Sakura.surfaces.backgroundHovered()),
+        new SettingColor(VexoraStyle.Sakura.surfaces.backgroundPressed())
     );
 
-    public final Setting<SettingColor> moduleBackground = color(sgBackgroundColors, "module-background", "Color of module background when active.", new SettingColor(50, 50, 50));
+    public final Setting<SettingColor> moduleBackground = color(sgBackgroundColors, "module-background", "Color of module background when active.", new SettingColor(VexoraStyle.Sakura.surfaces.module()));
 
     // Outline
 
     public final ThreeStateColorSetting outlineColor = new ThreeStateColorSetting(
         sgOutline,
         "outline",
-        new SettingColor(0, 0, 0),
-        new SettingColor(10, 10, 10),
-        new SettingColor(20, 20, 20)
+        new SettingColor(VexoraStyle.Sakura.surfaces.outline()),
+        new SettingColor(VexoraStyle.Sakura.surfaces.outlineHovered()),
+        new SettingColor(VexoraStyle.Sakura.surfaces.outlinePressed())
     );
 
     // Separator
 
-    public final Setting<SettingColor> separatorText = color(sgSeparator, "separator-text", "Color of separator text", new SettingColor(255, 255, 255));
-    public final Setting<SettingColor> separatorCenter = color(sgSeparator, "separator-center", "Center color of separators.", new SettingColor(255, 255, 255));
-    public final Setting<SettingColor> separatorEdges = color(sgSeparator, "separator-edges", "Color of separator edges.", new SettingColor(225, 225, 225, 150));
+    public final Setting<SettingColor> separatorText = color(sgSeparator, "separator-text", "Color of separator text", new SettingColor(VexoraStyle.Sakura.surfaces.text()));
+    public final Setting<SettingColor> separatorCenter = color(sgSeparator, "separator-center", "Center color of separators.", new SettingColor(VexoraStyle.Sakura.surfaces.separatorCenter()));
+    public final Setting<SettingColor> separatorEdges = color(sgSeparator, "separator-edges", "Color of separator edges.", new SettingColor(VexoraStyle.Sakura.surfaces.separatorEdges()));
 
     // Scrollbar
 
     public final ThreeStateColorSetting scrollbarColor = new ThreeStateColorSetting(
         sgScrollbar,
         "Scrollbar",
-        new SettingColor(30, 30, 30, 200),
-        new SettingColor(40, 40, 40, 200),
-        new SettingColor(50, 50, 50, 200)
+        new SettingColor(VexoraStyle.Sakura.surfaces.scrollbar()),
+        new SettingColor(VexoraStyle.Sakura.surfaces.scrollbarHovered()),
+        new SettingColor(VexoraStyle.Sakura.surfaces.scrollbarPressed())
     );
 
     // Slider
@@ -153,13 +193,13 @@ public class VexoraGuiTheme extends GuiTheme {
     public final ThreeStateColorSetting sliderHandle = new ThreeStateColorSetting(
         sgSlider,
         "slider-handle",
-        new SettingColor(VexoraStyle.NightTeal.accent),
-        new SettingColor(VexoraStyle.NightTeal.hovered),
-        new SettingColor(VexoraStyle.NightTeal.pressed)
+        new SettingColor(VexoraStyle.Sakura.accent),
+        new SettingColor(VexoraStyle.Sakura.hovered),
+        new SettingColor(VexoraStyle.Sakura.pressed)
     );
 
-    public final Setting<SettingColor> sliderLeft = color(sgSlider, "slider-left", "Color of slider left part.", new SettingColor(VexoraStyle.NightTeal.sliderLeft));
-    public final Setting<SettingColor> sliderRight = color(sgSlider, "slider-right", "Color of slider right part.", new SettingColor(50, 50, 50));
+    public final Setting<SettingColor> sliderLeft = color(sgSlider, "slider-left", "Color of slider left part.", new SettingColor(VexoraStyle.Sakura.sliderLeft));
+    public final Setting<SettingColor> sliderRight = color(sgSlider, "slider-right", "Color of slider right part.", new SettingColor(VexoraStyle.Sakura.surfaces.sliderRight()));
 
     // Starscript
 
@@ -225,6 +265,31 @@ public class VexoraGuiTheme extends GuiTheme {
         sliderRight.set(new SettingColor(45, 45, 45));
     }
 
+    @Override
+    public double animationDelta(double delta) {
+        return animations.get() ? delta * animationSpeed.get() : 1000;
+    }
+
+    @Override
+    public boolean animated() {
+        return animations.get();
+    }
+
+    @Override
+    public double cornerRadius() {
+        return corners.get();
+    }
+
+    /** Radius of the corners of windows, in pixels. */
+    public double windowRadius() {
+        return scale(corners.get());
+    }
+
+    /** Radius of the corners of buttons, fields and rows, in pixels. */
+    public double controlRadius() {
+        return scale(corners.get() * 2 / 3.0);
+    }
+
     public boolean usesStyle() {
         return !mono;
     }
@@ -240,11 +305,33 @@ public class VexoraGuiTheme extends GuiTheme {
         restyle(sliderHandle.normal, style, s -> s.accent, OLD_HANDLE);
         restyle(sliderHandle.hovered, style, s -> s.hovered, OLD_HANDLE_HOVERED);
         restyle(sliderHandle.pressed, style, s -> s.pressed, OLD_HANDLE_PRESSED);
+
+        restyle(backgroundColor.normal, style, s -> s.surfaces.background());
+        restyle(backgroundColor.hovered, style, s -> s.surfaces.backgroundHovered());
+        restyle(backgroundColor.pressed, style, s -> s.surfaces.backgroundPressed());
+        restyle(moduleBackground, style, s -> s.surfaces.module());
+        restyle(outlineColor.normal, style, s -> s.surfaces.outline());
+        restyle(outlineColor.hovered, style, s -> s.surfaces.outlineHovered());
+        restyle(outlineColor.pressed, style, s -> s.surfaces.outlinePressed());
+        restyle(textColor, style, s -> s.surfaces.text());
+        restyle(textSecondaryColor, style, s -> s.surfaces.textSecondary());
+        restyle(titleTextColor, style, s -> s.surfaces.text());
+        restyle(placeholderColor, style, s -> s.surfaces.placeholder());
+        restyle(separatorText, style, s -> s.surfaces.text());
+        restyle(separatorCenter, style, s -> s.surfaces.separatorCenter());
+        restyle(separatorEdges, style, s -> s.surfaces.separatorEdges());
+        restyle(scrollbarColor.normal, style, s -> s.surfaces.scrollbar());
+        restyle(scrollbarColor.hovered, style, s -> s.surfaces.scrollbarHovered());
+        restyle(scrollbarColor.pressed, style, s -> s.surfaces.scrollbarPressed());
+        restyle(sliderRight, style, s -> s.surfaces.sliderRight());
+
+        appliedStyle.set(style);
     }
 
     private void restyle(Setting<SettingColor> setting, VexoraStyle style, Function<VexoraStyle, SettingColor> color, SettingColor... older) {
         SettingColor value = setting.get();
-        boolean stock = Arrays.stream(VexoraStyle.values()).anyMatch(s -> value.equals(color.apply(s))) || Arrays.asList(older).contains(value);
+        // A colour is stock while it is the default or that of the style applied last; anything else was picked by the player
+        boolean stock = value.equals(setting.getDefaultValue()) || value.equals(color.apply(appliedStyle.get())) || Arrays.asList(older).contains(value);
         if (stock) setting.set(new SettingColor(color.apply(style)));
     }
 
@@ -448,6 +535,12 @@ public class VexoraGuiTheme extends GuiTheme {
     }
 
     @Override
+    public TextRenderer titleTextRenderer() {
+        TextRenderer text = textRenderer();
+        return text == Fonts.RENDERER && Fonts.titleRenderer() != null ? Fonts.titleRenderer() : text;
+    }
+
+    @Override
     public double scale(double value) {
         double scaled = value * scale.get();
 
@@ -495,6 +588,12 @@ public class VexoraGuiTheme extends GuiTheme {
         public SettingColor get(boolean pressed, boolean hovered, boolean bypassDisableHoverColor) {
             if (pressed) return this.pressed.get();
             return (hovered && (bypassDisableHoverColor || !disableHoverColor)) ? this.hovered.get() : this.normal.get();
+        }
+
+        /** The colour part of the way from normal to hovered. */
+        public Color blend(boolean pressed, double hover) {
+            if (pressed) return this.pressed.get();
+            return Animation.mix(normal.get(), hovered.get(), hover);
         }
 
         public SettingColor get(boolean pressed, boolean hovered) {

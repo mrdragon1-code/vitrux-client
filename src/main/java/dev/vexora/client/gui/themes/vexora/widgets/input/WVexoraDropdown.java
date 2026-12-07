@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.themes.vexora.widgets.input;
 
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.themes.vexora.VexoraGuiTheme;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
@@ -44,13 +45,7 @@ public class WVexoraDropdown<T> extends WDropdown<T> implements VexoraWidget {
     private static class WRoot extends WDropdownRoot implements VexoraWidget {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-            VexoraGuiTheme theme = theme();
-            double s = theme.scale(2);
-            Color c = theme.outlineColor.get();
-
-            renderer.quad(x, y + height - s, width, s, c);
-            renderer.quad(x, y, s, height - s, c);
-            renderer.quad(x + width - s, y, s, height - s, c);
+            renderPopup(renderer, this);
         }
     }
 
@@ -67,14 +62,9 @@ public class WVexoraDropdown<T> extends WDropdown<T> implements VexoraWidget {
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             VexoraGuiTheme theme = theme();
 
-            Color color = theme.backgroundColor.get(pressed, mouseOver, true);
-            int preA = color.a;
-            color.a += color.a / 2;
-            color.validate();
-
-            renderer.quad(this, color);
-
-            color.a = preA;
+            if (pressed || mouseOver) {
+                renderer.roundedQuad(x, y, width, height, theme.controlRadius(), Renderer2D.ALL, theme.backgroundColor.get(pressed, mouseOver, true));
+            }
 
             String text = value.toString();
             renderer.text(text, x + width / 2 - theme.textWidth(text) / 2, y + pad(), theme.textColor.get(), false);

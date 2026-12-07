@@ -5,9 +5,11 @@
 
 package dev.vexora.client.gui.themes.vexora;
 
+import dev.vexora.client.gui.utils.Animation;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.utils.BaseWidget;
 import dev.vexora.client.gui.widgets.WWidget;
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.utils.render.color.Color;
 
 public interface VexoraWidget extends BaseWidget {
@@ -18,17 +20,32 @@ public interface VexoraWidget extends BaseWidget {
     default void renderBackground(GuiRenderer renderer, WWidget widget, Color outlineColor, Color backgroundColor) {
         VexoraGuiTheme theme = theme();
         double s = theme.scale(2);
+        double radius = theme.controlRadius();
 
-        renderer.quad(widget.x + s, widget.y + s, widget.width - s * 2, widget.height - s * 2, backgroundColor);
+        renderer.roundedQuad(widget.x + s, widget.y + s, widget.width - s * 2, widget.height - s * 2, radius - s, Renderer2D.ALL, backgroundColor);
+        renderer.roundedBorder(widget.x, widget.y, widget.width, widget.height, radius, Renderer2D.ALL, s, outlineColor);
+    }
 
-        renderer.quad(widget.x, widget.y, widget.width, s, outlineColor);
-        renderer.quad(widget.x, widget.y + widget.height - s, widget.width, s, outlineColor);
-        renderer.quad(widget.x, widget.y + s, s, widget.height - s * 2, outlineColor);
-        renderer.quad(widget.x + widget.width - s, widget.y + s, s, widget.height - s * 2, outlineColor);
+    /** The background of a list that drops down from a widget: nearly opaque, round at the bottom. */
+    default void renderPopup(GuiRenderer renderer, WWidget popup) {
+        VexoraGuiTheme theme = theme();
+        double radius = theme.controlRadius();
+        Color background = new Color(theme.backgroundColor.get());
+        background.a = Math.min(255, background.a + background.a / 2);
+
+        renderer.roundedQuad(popup.x, popup.y, popup.width, popup.height, radius, Renderer2D.BOTTOM, background);
+        renderer.roundedBorder(popup.x, popup.y, popup.width, popup.height, radius, Renderer2D.BOTTOM, theme.scale(1), theme.outlineColor.get(false, true, true));
+    }
+
+    /** Fades a widget towards or away from its hovered look and returns how far it is. */
+    default double hover(GuiRenderer renderer, WWidget widget, boolean mouseOver) {
+        widget.hover = Animation.approach(widget.hover, mouseOver && !theme().disableHoverColor ? 1 : 0, renderer.delta, Animation.RESPONSE);
+        return widget.hover;
     }
 
     default void renderBackground(GuiRenderer renderer, WWidget widget, boolean pressed, boolean mouseOver) {
         VexoraGuiTheme theme = theme();
-        renderBackground(renderer, widget, theme.outlineColor.get(pressed, mouseOver), theme.backgroundColor.get(pressed, mouseOver));
+        double hover = hover(renderer, widget, mouseOver);
+        renderBackground(renderer, widget, theme.outlineColor.blend(pressed, hover), theme.backgroundColor.blend(pressed, hover));
     }
 }

@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.themes.vexora.widgets.input;
 
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.themes.vexora.VexoraGuiTheme;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
@@ -32,8 +33,10 @@ public class WVexoraSlider extends WSlider implements VexoraWidget {
         double x = this.x + handleSize / 2;
         double y = this.y + height / 2 - s / 2;
 
-        renderer.quad(x, y, valueWidth, s, theme.sliderLeft.get());
-        renderer.quad(x + valueWidth, y, width - valueWidth - handleSize, s, theme.sliderRight.get());
+        double radius = theme.controlRadius() > 0 ? s / 2 : 0;
+
+        renderer.roundedQuad(x, y, valueWidth, s, radius, Renderer2D.LEFT, theme.sliderLeft.get());
+        renderer.roundedQuad(x + valueWidth, y, width - valueWidth - handleSize, s, radius, Renderer2D.RIGHT, theme.sliderRight.get());
     }
 
     private void renderHandle(GuiRenderer renderer, double valueWidth) {

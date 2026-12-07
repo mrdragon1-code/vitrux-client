@@ -5,40 +5,41 @@
 
 package dev.vexora.client.gui.themes.vexora.widgets;
 
+import dev.vexora.client.gui.VexoraParticles;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.themes.vexora.VexoraGuiTheme;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
 import dev.vexora.client.gui.utils.AlignmentX;
+import dev.vexora.client.gui.utils.Animation;
 import dev.vexora.client.gui.widgets.pressable.WPressable;
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.systems.modules.Module;
-import net.minecraft.util.Mth;
+import dev.vexora.client.utils.render.color.Color;
 
 import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
 import static dev.vexora.client.VexoraClient.mc;
 
+/** A module in a list: its name, and a switch that shows whether it is on. */
 public class WVexoraModule extends WPressable implements VexoraWidget {
+    // Size of the switch, its knob, the room between it and the name, and how far the knob draws out, before scaling
+    private static final double SWITCH_WIDTH = 28, SWITCH_HEIGHT = 16, KNOB = 12, GAP = 8, STRETCH = 4;
+
     private final Module module;
     private final String title;
 
     private double titleWidth;
 
-    private double animationProgress1;
-
-    private double animationProgress2;
+    private double switched;
+    private boolean wasActive;
 
     public WVexoraModule(Module module, String title) {
         this.module = module;
         this.title = title;
         this.tooltip = module.description;
 
-        if (module.isActive()) {
-            animationProgress1 = 1;
-            animationProgress2 = 1;
-        } else {
-            animationProgress1 = 0;
-            animationProgress2 = 0;
-        }
+        wasActive = module.isActive();
+        switched = wasActive ? 1 : 0;
     }
 
     @Override
@@ -52,7 +53,7 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
 
         if (titleWidth == 0) titleWidth = theme.textWidth(title);
 
-        width = pad + titleWidth + pad;
+        width = pad * 2 + titleWidth + theme.scale(GAP + SWITCH_WIDTH) + pad * 2;
         height = pad + theme.textHeight() + pad;
     }
 
@@ -66,29 +67,53 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         VexoraGuiTheme theme = theme();
         double pad = pad();
+        boolean active = module.isActive();
 
-        animationProgress1 += delta * 4 * ((module.isActive() || mouseOver) ? 1 : -1);
-        animationProgress1 = Mth.clamp(animationProgress1, 0, 1);
+        switched = Animation.approach(switched, active ? 1 : 0, renderer.delta, Animation.ENTRANCE);
 
-        animationProgress2 += delta * 6 * (module.isActive() ? 1 : -1);
-        animationProgress2 = Mth.clamp(animationProgress2, 0, 1);
-
-        if (animationProgress1 > 0) {
-            renderer.quad(x, y, width * animationProgress1, height, theme.moduleBackground.get());
-        }
-        if (animationProgress2 > 0) {
-            renderer.quad(x, y + height * (1 - animationProgress2), theme.scale(2), height * animationProgress2, theme.accentColor.get());
+        double lit = Math.max(hover(renderer, this, mouseOver), switched);
+        if (lit > 0) {
+            Color row = new Color(theme.moduleBackground.get());
+            row.a = (int) (row.a * lit);
+            renderer.roundedQuad(x + pad, y + theme.scale(1), width - pad * 2, height - theme.scale(2), theme.controlRadius(), Renderer2D.ALL, row);
         }
 
-        double x = this.x + pad;
-        double w = width - pad * 2;
+        double switchWidth = theme.scale(SWITCH_WIDTH);
+        double switchHeight = Math.min(theme.scale(SWITCH_HEIGHT), height - theme.scale(4));
+        double switchX = x + width - pad * 2 - switchWidth;
+        double switchY = y + (height - switchHeight) / 2;
 
-        if (theme.moduleAlignment.get() == AlignmentX.Center) {
-            x += w / 2 - titleWidth / 2;
-        } else if (theme.moduleAlignment.get() == AlignmentX.Right) {
-            x += w - titleWidth;
-        }
+        renderSwitch(renderer, switchX, switchY, switchWidth, switchHeight);
 
-        renderer.text(title, x, y + pad, theme.textColor.get(), false);
+        double textX = x + pad * 2;
+        double room = switchX - theme.scale(GAP) - textX;
+
+        if (theme.moduleAlignment.get() == AlignmentX.Center) textX += room / 2 - titleWidth / 2;
+        else if (theme.moduleAlignment.get() == AlignmentX.Right) textX += room - titleWidth;
+
+        renderer.text(title, textX, y + pad, theme.textColor.get(), false);
+
+        if (active && !wasActive) VexoraParticles.burst(theme, switchX + switchWidth / 2, switchY + switchHeight);
+        wasActive = active;
+    }
+
+    private void renderSwitch(GuiRenderer renderer, double x, double y, double width, double height) {
+        VexoraGuiTheme theme = theme();
+        boolean round = theme.cornerRadius() > 0;
+        double radius = round ? height / 2 : 0;
+
+        Color edge = Animation.mix(theme.outlineColor.get(false, true, true), theme.accentColor.get(), switched);
+        renderer.roundedQuad(x, y, width, height, radius, Renderer2D.ALL, Animation.mix(theme.sliderRight.get(), theme.accentColor.get(), switched));
+        renderer.roundedBorder(x, y, width, height, radius, Renderer2D.ALL, theme.scale(1), edge);
+
+        double knob = Math.min(theme.scale(KNOB), height - theme.scale(2));
+        double margin = (height - knob) / 2;
+        // The knob draws out a little on its way across
+        double length = knob + theme.scale(STRETCH) * 4 * switched * (1 - switched);
+        double knobX = x + margin + (width - margin * 2 - length) * switched;
+
+        Color dark = new Color(theme.backgroundColor.get());
+        dark.a = 255;
+        renderer.roundedQuad(knobX, y + margin, length, knob, round ? knob / 2 : 0, Renderer2D.ALL, Animation.mix(theme.textSecondaryColor.get(), dark, switched));
     }
 }

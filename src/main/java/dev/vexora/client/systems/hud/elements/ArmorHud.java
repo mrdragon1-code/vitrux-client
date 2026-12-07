@@ -143,7 +143,7 @@ public class ArmorHud extends HudElement {
         }
 
         if (background.get() && emptySlots < 4) {
-            renderer.quad(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
         }
 
         renderer.post(() -> {

@@ -124,9 +124,9 @@ public class PlayerModelHud extends HudElement {
         });
 
         if (background.get()) {
-            renderer.quad(x, y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(x, y, getWidth(), getHeight(), backgroundColor.get());
         } else if (mc.player == null) {
-            renderer.quad(x, y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(x, y, getWidth(), getHeight(), backgroundColor.get());
             renderer.line(x, y, x + getWidth(), y + getHeight(), Color.GRAY);
             renderer.line(x + getWidth(), y, x, y + getHeight(), Color.GRAY);
         }

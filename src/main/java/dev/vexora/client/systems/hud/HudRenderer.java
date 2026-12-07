@@ -38,6 +38,8 @@ import java.util.List;
 import static dev.vexora.client.VexoraClient.mc;
 
 public class HudRenderer {
+    private static final double CORNER_RADIUS = 4;
+
     public static final HudRenderer INSTANCE = new HudRenderer();
 
     private static final double SCALE_TO_HEIGHT = 1.0 / 18.0;
@@ -116,6 +118,20 @@ public class HudRenderer {
 
     public void line(double x1, double y1, double x2, double y2, Color color) {
         Renderer2D.COLOR.line(x1, y1, x2, y2, color);
+    }
+
+    /** The background of an element, with the corners the player chose. */
+    public void background(double x, double y, double width, double height, Color color) {
+        background(x, y, width, height, Renderer2D.ALL, color);
+    }
+
+    /** @param corners which corners may be round, as {@link Renderer2D} names them */
+    public void background(double x, double y, double width, double height, int corners, Color color) {
+        Renderer2D.COLOR.roundedQuad(x, y, width, height, cornerRadius(), corners, color, color);
+    }
+
+    public double cornerRadius() {
+        return hud.roundedCorners.get() ? CORNER_RADIUS : 0;
     }
 
     public void quad(double x, double y, double width, double height, Color color) {

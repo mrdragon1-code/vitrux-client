@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.renderer;
 
+import dev.vexora.client.gui.utils.Animation;
 import it.unimi.dsi.fastutil.Stack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import dev.vexora.client.VexoraClient;
@@ -33,6 +34,7 @@ import static dev.vexora.client.utils.Utils.getWindowWidth;
 
 public class GuiRenderer {
     private static final Color WHITE = new Color(255, 255, 255);
+    private static final Color SHADOW = new Color(0, 0, 0, 90);
 
     private static final TexturePacker TEXTURE_PACKER = new TexturePacker();
     private static Texture TEXTURE;
@@ -45,8 +47,17 @@ public class GuiRenderer {
     public static GuiTexture COPY, PASTE;
     public static GuiTexture VEXORA;
     public static GuiTexture DISCORD;
+    public static GuiTexture PETAL;
 
     public GuiTheme theme;
+    /** The frame time as animations see it, in seconds. */
+    public double delta;
+    /** How long the screen being drawn has been on show, in the same time. */
+    public double entrance;
+    private int windows;
+
+    // Opacity of what is being drawn: that of the groups it is part of, times its own
+    private double groupAlpha = 1, alpha = 1;
 
     private final Renderer2D r = new Renderer2D(false);
     private final Renderer2D rTex = new Renderer2D(true);
@@ -83,6 +94,7 @@ public class GuiRenderer {
         PASTE = addTexture(VexoraClient.identifier("textures/icons/gui/paste.png"));
         VEXORA = addTexture(VexoraClient.identifier("textures/icons/gui/vexora.png"));
         DISCORD = addTexture(VexoraClient.identifier("textures/icons/gui/discord.png"));
+        PETAL = addTexture(VexoraClient.identifier("textures/icons/gui/petal.png"));
 
         TEXTURE = TEXTURE_PACKER.pack();
     }
@@ -90,6 +102,7 @@ public class GuiRenderer {
     public void begin(GuiGraphicsExtractor graphics) {
         this.graphics = graphics;
         this.graphics.nextStratum();
+        windows = 0;
 
         var matrices = graphics.pose();
         matrices.pushMatrix();
@@ -138,11 +151,12 @@ public class GuiRenderer {
         theme.textRenderer().end();
 
         // Title text
-        theme.textRenderer().begin(graphics, theme.scale(1.25));
+        theme.titleTextRenderer().begin(graphics, theme.scale(GuiTheme.TITLE_TEXT_SCALE));
         for (TextOperation text : texts) {
             if (text.title) text.run(textPool);
         }
-        theme.textRenderer().end();
+        theme.titleTextRenderer().end();
+        applyAlpha(alpha);
 
         texts.clear();
 
@@ -153,15 +167,15 @@ public class GuiRenderer {
      * The body of a window: its background and over it the pattern of the current style, repeating at its own size. It is
      * a layer of its own, so nothing drawn before shows through the pattern and all that follows lies on top of it.
      */
-    public void patternedPanel(double x, double y, double width, double height, Color background) {
+    public void patternedPanel(double x, double y, double width, double height, double radius, int corners, Color background) {
         newLayer();
-        quad(x, y, width, height, background);
-        double tile = theme.scale(256);
-        rPattern.texQuad(x, y, width, height, 0, 0, 0, width / tile, height / tile, WHITE);
+        roundedQuad(x, y, width, height, radius, corners, background);
+        rPattern.roundedTexQuad(x, y, width, height, radius, corners, theme.scale(256), WHITE);
         newLayer();
     }
 
-    private void newLayer() {
+    /** Draws what is queued, so that all that follows lies on top of it, texts included. */
+    public void newLayer() {
         endRender(scissorStack.top());
         beginRender();
     }
@@ -201,7 +215,8 @@ public class GuiRenderer {
     }
 
     public boolean renderTooltip(GuiGraphicsExtractor graphics, double mouseX, double mouseY, double delta) {
-        tooltipAnimProgress += (tooltip != null ? 1 : -1) * delta * 14;
+        this.delta = theme.animationDelta(delta);
+        tooltipAnimProgress += (tooltip != null ? 1 : -1) * this.delta * 8;
         tooltipAnimProgress = Mth.clamp(tooltipAnimProgress, 0, 1);
 
         boolean toReturn = false;
@@ -238,16 +253,59 @@ public class GuiRenderer {
         return toReturn;
     }
 
+    /** The opacity of what follows, within the group it is drawn in. */
     public void setAlpha(double a) {
+        alpha = groupAlpha * a;
+        applyAlpha(alpha);
+    }
+
+    /** Fades a whole group of what follows. @return what to hand to {@link #popAlpha} when the group ends */
+    public double pushAlpha(double a) {
+        double previous = groupAlpha;
+        groupAlpha *= a;
+        setAlpha(1);
+        return previous;
+    }
+
+    public void popAlpha(double previous) {
+        groupAlpha = previous;
+        setAlpha(1);
+    }
+
+    /** How far the next window of the screen has come into view, 0 to 1: they follow each other in the order drawn. */
+    public double nextEntrance() {
+        double delay = Math.min(windows++ * Animation.STAGGER, Animation.MAX_STAGGER);
+        return Animation.easeOut((entrance - delay) / Animation.ENTRANCE);
+    }
+
+    private void applyAlpha(double a) {
         r.setAlpha(a);
         rPattern.setAlpha(a);
         rTex.setAlpha(a);
 
         theme.textRenderer().setAlpha(a);
+        theme.titleTextRenderer().setAlpha(a);
     }
 
     public void tooltip(String text) {
         tooltip = text;
+    }
+
+    public void roundedQuad(double x, double y, double width, double height, double radius, int corners, Color color) {
+        r.roundedQuad(x, y, width, height, radius, corners, color, color);
+    }
+
+    public void roundedQuad(double x, double y, double width, double height, double radius, int corners, Color colorLeft, Color colorRight) {
+        r.roundedQuad(x, y, width, height, radius, corners, colorLeft, colorRight);
+    }
+
+    public void roundedBorder(double x, double y, double width, double height, double radius, int corners, double thickness, Color color) {
+        r.roundedBorder(x, y, width, height, radius, corners, thickness, color);
+    }
+
+    /** The soft shadow under a floating panel. */
+    public void shadow(double x, double y, double width, double height, double radius, int corners) {
+        r.shadow(x, y, width, height, radius, corners, theme.scale(10), SHADOW);
     }
 
     public void quad(double x, double y, double width, double height, Color cTopLeft, Color cTopRight, Color cBottomRight, Color cBottomLeft) {
@@ -283,7 +341,7 @@ public class GuiRenderer {
     }
 
     public void text(String text, double x, double y, Color color, boolean title) {
-        texts.add(getOp(textPool, x, y, color).set(text, theme.textRenderer(), title));
+        texts.add(getOp(textPool, x, y, color).set(text, title ? theme.titleTextRenderer() : theme.textRenderer(), title, alpha));
     }
 
     public void texture(double x, double y, double width, double height, double rotation, Texture texture) {

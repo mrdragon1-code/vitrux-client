@@ -202,7 +202,7 @@ public class PotionTimersHud extends HudElement {
         double y = this.y + border.get();
 
         if (background.get()) {
-            renderer.quad(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
         }
 
         if (mc.player == null || (isInEditor() && hasNoVisibleEffects())) {

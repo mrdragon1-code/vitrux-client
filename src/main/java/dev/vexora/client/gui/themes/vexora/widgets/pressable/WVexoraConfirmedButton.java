@@ -22,9 +22,10 @@ public class WVexoraConfirmedButton extends WConfirmedButton implements VexoraWi
         VexoraGuiTheme theme = theme();
         double pad = pad();
 
-        Color outline = theme.outlineColor.get(pressed, mouseOver);
-        Color fg = pressedOnce ? theme.backgroundColor.get(pressed, mouseOver) : theme.textColor.get();
-        Color bg = pressedOnce ? theme.textColor.get() : theme.backgroundColor.get(pressed, mouseOver);
+        double hover = hover(renderer, this, mouseOver);
+        Color outline = theme.outlineColor.blend(pressed, hover);
+        Color fg = pressedOnce ? theme.backgroundColor.blend(pressed, hover) : theme.textColor.get();
+        Color bg = pressedOnce ? theme.textColor.get() : theme.backgroundColor.blend(pressed, hover);
 
         renderBackground(renderer, this, outline, bg);
 

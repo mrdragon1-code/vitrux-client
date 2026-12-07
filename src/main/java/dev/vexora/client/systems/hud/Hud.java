@@ -69,6 +69,13 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
         .build()
     );
 
+    public final Setting<Boolean> roundedCorners = sgGeneral.add(new BoolSetting.Builder()
+        .name("rounded-corners")
+        .description("Rounds the corners of the backgrounds of HUD elements.")
+        .defaultValue(true)
+        .build()
+    );
+
     public final Setting<List<SettingColor>> textColors = sgGeneral.add(new ColorListSetting.Builder()
         .name("text-colors")
         .description("Colors used for the Text element.")

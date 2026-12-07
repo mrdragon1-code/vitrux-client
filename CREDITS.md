@@ -33,6 +33,8 @@ The license texts ship inside the jar, in `assets/vexora-client/licenses/` and n
 
 | Font | License |
 | --- | --- |
+| Nunito (static instance, weight 600, of the variable font) | SIL Open Font License 1.1 |
+| Fredoka (static instance, weight 500, of the variable font) | SIL Open Font License 1.1 |
 | Rajdhani | SIL Open Font License 1.1 |
 | Comfortaa | SIL Open Font License 1.1 |
 | JetBrains Mono | Apache-2.0 |

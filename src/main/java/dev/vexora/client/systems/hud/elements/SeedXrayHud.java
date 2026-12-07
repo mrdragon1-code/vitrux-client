@@ -153,8 +153,8 @@ public class SeedXrayHud extends HudElement {
         setSize(w, h);
 
         if (background.get()) {
-            renderer.quad(x, y, w, h, backgroundColor.get());
-            renderer.quad(x, y, 2, h, accent);
+            renderer.background(x, y, w, h, backgroundColor.get());
+            renderer.quad(x, y + renderer.cornerRadius(), 2, h - renderer.cornerRadius() * 2, accent);
         }
 
         double cy = y + PADDING;

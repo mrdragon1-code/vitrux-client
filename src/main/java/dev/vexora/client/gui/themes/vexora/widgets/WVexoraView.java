@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.themes.vexora.widgets;
 
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
 import dev.vexora.client.gui.widgets.containers.WView;
@@ -13,7 +14,7 @@ public class WVexoraView extends WView implements VexoraWidget {
     @Override
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (canScroll && hasScrollBar) {
-            renderer.quad(handleX(), handleY(), handleWidth(), handleHeight(), theme().scrollbarColor.get(focused, handleMouseOver));
+            renderer.roundedQuad(handleX(), handleY(), handleWidth(), handleHeight(), Math.min(theme().controlRadius(), handleWidth() / 2), Renderer2D.ALL, theme().scrollbarColor.get(focused, handleMouseOver));
         }
     }
 }

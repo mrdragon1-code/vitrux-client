@@ -168,7 +168,7 @@ public class PlayerRadarHud extends HudElement {
         double y = this.y + border.get();
 
         if (background.get()) {
-            renderer.quad(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
         }
 
         renderer.text("Players:", x + border.get() + alignX(renderer.textWidth("Players:", shadow.get(), getScale()), alignment.get()), y, secondaryColor.get(), shadow.get(), getScale());

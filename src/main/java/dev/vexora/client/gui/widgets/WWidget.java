@@ -25,6 +25,8 @@ public abstract class WWidget implements BaseWidget {
     public String tooltip;
 
     public boolean mouseOver;
+    /** How far the widget has faded to its hovered look, 0 to 1. */
+    public double hover;
     public boolean focused;
     protected boolean instantTooltips;
     protected double mouseOverTimer;

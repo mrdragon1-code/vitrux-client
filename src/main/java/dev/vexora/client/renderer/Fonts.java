@@ -8,6 +8,7 @@ package dev.vexora.client.renderer;
 import dev.vexora.client.VexoraClient;
 import dev.vexora.client.events.vexora.CustomFontChangedEvent;
 import dev.vexora.client.gui.WidgetScreen;
+import dev.vexora.client.renderer.text.BuiltinFontFace;
 import dev.vexora.client.renderer.text.CustomTextRenderer;
 import dev.vexora.client.renderer.text.FontFace;
 import dev.vexora.client.renderer.text.FontFamily;
@@ -24,13 +25,16 @@ import java.util.List;
 import static dev.vexora.client.VexoraClient.mc;
 
 public class Fonts {
-    public static final String[] BUILTIN_FONTS = {"JetBrains Mono", "Comfortaa", "Rajdhani Medium"};
+    public static final String[] BUILTIN_FONTS = {"JetBrains Mono", "Comfortaa", "Rajdhani Medium", "Nunito"};
+    /** The face of window titles. It goes with the default font and cannot be picked on its own. */
+    private static final String TITLE_FONT = "Fredoka";
 
     public static String DEFAULT_FONT_FAMILY;
     public static FontFace DEFAULT_FONT;
 
     public static final List<FontFamily> FONT_FAMILIES = new ArrayList<>();
     public static CustomTextRenderer RENDERER;
+    private static CustomTextRenderer titleRenderer;
 
     private Fonts() {
     }
@@ -51,12 +55,14 @@ public class Fonts {
 
         VexoraClient.LOG.info("Found {} font families.", FONT_FAMILIES.size());
 
-        // Vexora's own face is Rajdhani; Comfortaa is the fallback if it cannot be read.
-        FontInfo defaultInfo = FontUtils.getBuiltinFontInfo(BUILTIN_FONTS[2]);
+        // Vexora's own face is Nunito; Comfortaa is the fallback if it cannot be read.
+        FontInfo defaultInfo = FontUtils.getBuiltinFontInfo(BUILTIN_FONTS[3]);
         if (defaultInfo == null) defaultInfo = FontUtils.getBuiltinFontInfo(BUILTIN_FONTS[1]);
 
         DEFAULT_FONT_FAMILY = defaultInfo.family();
         DEFAULT_FONT = getFamily(DEFAULT_FONT_FAMILY).get(FontInfo.Type.Regular);
+
+        loadTitleFont();
 
         Config config = Config.get();
         load(config != null ? config.font.get() : DEFAULT_FONT);
@@ -82,6 +88,25 @@ public class Fonts {
 
         if (mc.gui.screen() instanceof WidgetScreen widgetScreen && Config.get().customFont.get()) {
             widgetScreen.invalidate();
+        }
+    }
+
+    /** The renderer of titles, or null when the player picked a font of their own, which titles then use too. */
+    public static CustomTextRenderer titleRenderer() {
+        // Compared by name: a reload makes new face objects, while the renderer and the setting may keep the old one
+        return RENDERER != null && RENDERER.fontFace.info.equals(DEFAULT_FONT.info) ? titleRenderer : null;
+    }
+
+    private static void loadTitleFont() {
+        if (titleRenderer != null) return;
+
+        FontInfo info = FontUtils.getBuiltinFontInfo(TITLE_FONT);
+        if (info == null) return;
+
+        try {
+            titleRenderer = new CustomTextRenderer(new BuiltinFontFace(info, TITLE_FONT));
+        } catch (Exception e) {
+            VexoraClient.LOG.error("Failed to load the title font", e);
         }
     }
 

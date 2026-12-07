@@ -243,7 +243,7 @@ public class CombatHud extends HudElement {
 
             if (background.get()) {
                 Renderer2D.COLOR.begin();
-                Renderer2D.COLOR.quad(x, y, getWidth(), getHeight(), backgroundColor.get());
+                renderer.background(x, y, getWidth(), getHeight(), backgroundColor.get());
             }
 
             if (playerEntity == null) {

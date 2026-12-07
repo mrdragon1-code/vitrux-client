@@ -32,20 +32,7 @@ public class WVexoraTextBox extends WTextBox implements VexoraWidget {
         return new WVerticalList() {
             @Override
             protected void onRender(GuiRenderer renderer1, double mouseX, double mouseY, double delta) {
-                VexoraGuiTheme theme1 = theme();
-                double s = theme1.scale(2);
-                Color c = theme1.outlineColor.get();
-
-                Color col = theme1.backgroundColor.get();
-                int preA = col.a;
-                col.a += col.a / 2;
-                col.validate();
-                renderer1.quad(this, col);
-                col.a = preA;
-
-                renderer1.quad(x, y + height - s, width, s, c);
-                renderer1.quad(x, y, s, height - s, c);
-                renderer1.quad(x + width - s, y, s, height - s, c);
+                WVexoraTextBox.this.renderPopup(renderer1, this);
             }
         };
     }

@@ -104,7 +104,7 @@ public class LogoHud extends HudElement {
         double h = PADDING * 2 + icon;
         setSize(w, h);
 
-        if (background.get()) renderer.quad(x, y, w, h, backgroundColor.get());
+        if (background.get()) renderer.background(x, y, w, h, backgroundColor.get());
 
         double ix = x + PADDING;
         double iy = y + PADDING;

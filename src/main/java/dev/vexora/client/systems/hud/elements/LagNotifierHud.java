@@ -111,7 +111,7 @@ public class LagNotifierHud extends HudElement {
 
         render(renderer, info, color);
         if (background.get()) {
-            renderer.quad(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
         }
     }
 

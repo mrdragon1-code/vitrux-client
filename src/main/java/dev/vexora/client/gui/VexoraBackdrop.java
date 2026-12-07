@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
- * The artwork of the current style: the painted background, a ring that turns slowly and the Vexora mark breathing in the
+ * The artwork of the current style: the painted background, a ring that turns slowly and the Vexora mark in the
  * middle. It is drawn behind the Vexora GUI and, unless switched off, behind the game's menus in place of the panorama,
  * where the title screen also gets the Vexora wordmark and buttons, sliders, checkboxes and tabs are drawn in the style.
  */
@@ -66,10 +66,12 @@ public final class VexoraBackdrop {
         double radius = artHeight * CIRCLE;
         g.pose().pushMatrix();
         g.pose().translate(w / 2.0F, h / 2.0F);
-        centred(g, LOGO, LOGO_SIZE, radius * MARK, argb((int) (66 + 14 * Math.sin(time * 0.6)), style.light, fade));
+        centred(g, LOGO, LOGO_SIZE, radius * MARK, argb(66, style.light, fade));
         g.pose().rotate((float) (time * 0.035 % (Math.PI * 2)));
         centred(g, style.ring, RING_SIZE, radius * RING, argb(255, 0xFFFFFF, fade));
         g.pose().popMatrix();
+
+        VexoraParticles.drift(g, w, h, time, fade);
     }
 
     /** The Vexora name, where the title screen has the game's logo. */
@@ -79,10 +81,16 @@ public final class VexoraBackdrop {
             argb(255, 0xFFFFFF, alpha));
     }
 
+    /** A floating panel of the style, as toasts use it. */
+    public static void panel(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        frame(g, x, y, width, height, false, true, 1);
+    }
+
     /** A menu button: the frame and an accent bar on the left. */
     public static void button(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean highlighted, boolean active, float alpha) {
         frame(g, x, y, width, height, highlighted, active, alpha);
-        g.fill(x + 1, y + 1, x + 3, y + height - 1, argb(255, VexoraStyle.current().line, fade(active, alpha)));
+        int inset = Math.max(1, radius(height));
+        g.fill(x + 1, y + inset, x + 3, y + height - inset, argb(255, VexoraStyle.current().line, fade(active, alpha)));
     }
 
     /**
@@ -94,15 +102,14 @@ public final class VexoraBackdrop {
         double fade = fade(active, alpha);
         boolean lit = highlighted && active;
 
-        g.fill(x, y, x + width, y + height, argb(0xCC, style.dark, alpha));
-        if (lit) g.fill(x, y, x + width, y + height, argb(0x38, style.line, fade));
+        int radius = radius(Math.min(width, height));
 
-        int patternWidth = Math.min(width, PANEL_SIZE);
-        int patternHeight = Math.min(height, PANEL_SIZE);
-        g.blit(RenderPipelines.GUI_TEXTURED, style.panel, x, y, 0.0F, 0.0F, patternWidth, patternHeight, patternWidth, patternHeight,
-            PANEL_SIZE, PANEL_SIZE, argb(255, 0xFFFFFF, fade));
+        fill(g, x, y, width, height, radius, argb(0xCC, style.dark, alpha));
+        if (lit) fill(g, x, y, width, height, radius, argb(0x38, style.line, fade));
 
-        border(g, x, y, width, height, argb(lit ? 245 : 130, style.line, fade));
+        pattern(g, style, x, y, width, height, radius, argb(255, 0xFFFFFF, fade));
+
+        border(g, x, y, width, height, radius, argb(lit ? 245 : 130, style.line, fade));
     }
 
     /** The handle of a slider: see-through, because the label is written across it. */
@@ -110,14 +117,15 @@ public final class VexoraBackdrop {
         VexoraStyle style = VexoraStyle.current();
         double fade = fade(active, alpha);
         boolean lit = highlighted && active;
-        g.fill(x, y, x + width, y + height, argb(lit ? 0x80 : 0x50, style.line, fade));
-        border(g, x, y, width, height, argb(255, lit ? style.light : style.line, fade));
+        int radius = radius(Math.min(width, height));
+        fill(g, x, y, width, height, radius, argb(lit ? 0x80 : 0x50, style.line, fade));
+        border(g, x, y, width, height, radius, argb(255, lit ? style.light : style.line, fade));
     }
 
     /** The box of a checkbox, filled when it is ticked. */
     public static void checkbox(GuiGraphicsExtractor g, int x, int y, int size, boolean checked, boolean highlighted, boolean active, float alpha) {
         frame(g, x, y, size, size, highlighted, active, alpha);
-        if (checked) g.fill(x + 4, y + 4, x + size - 4, y + size - 4, argb(255, VexoraStyle.current().line, fade(active, alpha)));
+        if (checked) fill(g, x + 4, y + 4, size - 8, size - 8, radius(size - 8) / 2, argb(255, VexoraStyle.current().line, fade(active, alpha)));
     }
 
     /** A button with a padlock, open or shut. */
@@ -137,14 +145,71 @@ public final class VexoraBackdrop {
     /** A tab at the top of a menu; the selected one has a bar along its upper edge. */
     public static void tab(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean selected, boolean highlighted, boolean active, float alpha) {
         frame(g, x, y, width, height, selected || highlighted, active, alpha);
-        if (selected) g.fill(x, y, x + width, y + 2, argb(255, VexoraStyle.current().line, fade(active, alpha)));
+        int inset = radius(Math.min(width, height));
+        if (selected) g.fill(x + inset, y, x + width - inset, y + 2, argb(255, VexoraStyle.current().line, fade(active, alpha)));
     }
 
-    private static void border(GuiGraphicsExtractor g, int x, int y, int width, int height, int color) {
-        g.fill(x, y, x + width, y + 1, color);
-        g.fill(x, y + height - 1, x + width, y + height, color);
-        g.fill(x, y + 1, x + 1, y + height - 1, color);
-        g.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
+    /** Radius of the corners of the menus in their own units: that of the GUI theme, brought down to their scale. */
+    private static int radius(int side) {
+        GuiTheme theme = GuiThemes.get();
+        int radius = theme == null ? 4 : (int) Math.round(theme.cornerRadius() / 3);
+        return Math.max(0, Math.min(radius, side / 2));
+    }
+
+    /** How far the given row of a rounded corner starts from the side. */
+    private static int inset(int radius, int row) {
+        double dy = radius - row - 0.5;
+        return radius - (int) Math.round(Math.sqrt(radius * radius - dy * dy));
+    }
+
+    private static void fill(GuiGraphicsExtractor g, int x, int y, int width, int height, int radius, int color) {
+        for (int row = 0; row < radius; row++) {
+            int inset = inset(radius, row);
+            g.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
+            g.fill(x + inset, y + height - row - 1, x + width - inset, y + height - row, color);
+        }
+
+        g.fill(x, y + radius, x + width, y + height - radius, color);
+    }
+
+    /** The panel pattern of the style, cut to the same rounded shape. */
+    private static void pattern(GuiGraphicsExtractor g, VexoraStyle style, int x, int y, int width, int height, int radius, int color) {
+        int w = Math.min(width, PANEL_SIZE);
+        int h = Math.min(height, PANEL_SIZE);
+
+        for (int row = 0; row < radius; row++) {
+            int inset = inset(radius, row);
+            strip(g, style, x + inset, y + row, inset, row, w - inset * 2, 1, color);
+            if (height - row - 1 < h) strip(g, style, x + inset, y + height - row - 1, inset, height - row - 1, w - inset * 2, 1, color);
+        }
+
+        strip(g, style, x, y + radius, 0, radius, w, Math.min(h, height - radius) - radius, color);
+    }
+
+    private static void strip(GuiGraphicsExtractor g, VexoraStyle style, int x, int y, int u, int v, int width, int height, int color) {
+        if (width <= 0 || height <= 0) return;
+
+        g.blit(RenderPipelines.GUI_TEXTURED, style.panel, x, y, u, v, width, height, width, height, PANEL_SIZE, PANEL_SIZE, color);
+    }
+
+    private static void border(GuiGraphicsExtractor g, int x, int y, int width, int height, int radius, int color) {
+        int edge = radius == 0 ? 1 : radius;
+
+        // The straight sides, then the corners row by row, each row reaching back to where the one above starts
+        g.fill(x + (radius == 0 ? 0 : inset(radius, 0)), y, x + width - (radius == 0 ? 0 : inset(radius, 0)), y + 1, color);
+        g.fill(x + (radius == 0 ? 0 : inset(radius, 0)), y + height - 1, x + width - (radius == 0 ? 0 : inset(radius, 0)), y + height, color);
+        g.fill(x, y + edge, x + 1, y + height - edge, color);
+        g.fill(x + width - 1, y + edge, x + width, y + height - edge, color);
+
+        for (int row = 1; row < radius; row++) {
+            int from = inset(radius, row);
+            int to = Math.max(from + 1, inset(radius, row - 1));
+
+            g.fill(x + from, y + row, x + to, y + row + 1, color);
+            g.fill(x + width - to, y + row, x + width - from, y + row + 1, color);
+            g.fill(x + from, y + height - row - 1, x + to, y + height - row, color);
+            g.fill(x + width - to, y + height - row - 1, x + width - from, y + height - row, color);
+        }
     }
 
     private static double fade(boolean active, float alpha) {

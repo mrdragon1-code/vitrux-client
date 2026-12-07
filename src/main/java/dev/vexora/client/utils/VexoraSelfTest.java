@@ -78,7 +78,7 @@ import static dev.vexora.client.VexoraClient.mc;
 public final class VexoraSelfTest {
     private enum Phase {
         WAIT_WORLD, AUTO_DETECT, SIMULATE, GROUND_TRUTH, WIDE_RADIUS,
-        SHOT_HUD_ON, SHOT_HUD_OFF, SHOT_PAUSE_OFF, SHOT_PAUSE_ON, SHOT_OPTIONS_OFF, SHOT_OPTIONS_ON, SHOT_TAB, SHOT_GUI, NETHER_GO, NETHER_SIM, NETHER_BACK, XRAY, BASE_FINDER, WORLD_CHECKS, STYLE_GUI, TITLE, OPTIONS, FINISH
+        SHOT_HUD_ON, SHOT_HUD_OFF, SHOT_PAUSE_OFF, SHOT_PAUSE_ON, SHOT_OPTIONS_OFF, SHOT_OPTIONS_ON, SHOT_TAB, SHOT_GUI, NETHER_GO, NETHER_SIM, NETHER_BACK, XRAY, BASE_FINDER, WORLD_CHECKS, STYLE_GUI, GUI_USE, TITLE, OPTIONS, FINISH
     }
 
     /** One look at the title screen; a width of 0 keeps the window as it is. */
@@ -89,6 +89,7 @@ public final class VexoraSelfTest {
         new TitleShot("ink-gold", VexoraStyle.InkGold, true, 2, 0, 0),
         new TitleShot("night-teal", VexoraStyle.NightTeal, true, 2, 0, 0),
         new TitleShot("slate-red", VexoraStyle.SlateRed, true, 2, 0, 0),
+        new TitleShot("sakura", VexoraStyle.Sakura, true, 2, 0, 0),
         new TitleShot("scale-1", VexoraStyle.NightTeal, true, 1, 0, 0),
         new TitleShot("scale-3", VexoraStyle.NightTeal, true, 3, 0, 0),
         new TitleShot("scale-4", VexoraStyle.NightTeal, true, 4, 0, 0),
@@ -119,6 +120,8 @@ public final class VexoraSelfTest {
     private int shotIndex;
     private int waitTicks;
     private VexoraStyle originalStyle;
+    private Integer originalCorners;
+    private String originalThemeName;
     private boolean originalMainMenu;
     private int originalGuiScale;
     private int originalWidth;
@@ -131,6 +134,7 @@ public final class VexoraSelfTest {
     private Boolean originalBlockXray;
     private int[] xrayOff;
     private BaseFinderCheck baseFinderCheck;
+    private GuiCheck guiCheck;
 
     private static String readFlag(File flag) {
         try {
@@ -435,6 +439,7 @@ public final class VexoraSelfTest {
                 checkSeedPerWorld(module);
                 checkWorldDataCopy();
                 originalStyle = Config.get().style.get();
+                originalThemeName = GuiThemes.get().name;
                 originalMainMenu = Config.get().mainMenu.get();
                 originalGuiScale = mc.options.guiScale().get();
                 originalWidth = mc.getWindow().getScreenWidth();
@@ -443,6 +448,15 @@ public final class VexoraSelfTest {
                 next(Phase.STYLE_GUI);
             }
             case STYLE_GUI -> styleGui();
+            case GUI_USE -> {
+                if (guiCheck == null) guiCheck = new GuiCheck(this);
+                if (!guiCheck.tick()) return;
+                checkDiscordWithoutId();
+                restoreTheme();
+                shotIndex = 0;
+                next(Phase.TITLE);
+                mc.disconnectFromWorld(Component.literal("Vexora self-test"));
+            }
             case TITLE -> titleShot();
             case OPTIONS -> options();
             case FINISH -> {
@@ -462,28 +476,31 @@ public final class VexoraSelfTest {
         }
     }
 
-    /** The Vexora GUI in each style, then out to the title screen. */
+    /** The Vexora GUI in each style, then with square corners and in black and white. */
     private void styleGui() {
-        VexoraStyle style = VexoraStyle.values()[shotIndex];
+        int styles = VexoraStyle.values().length;
+        boolean square = shotIndex == styles, mono = shotIndex == styles + 1;
+        VexoraStyle style = shotIndex < styles ? VexoraStyle.values()[shotIndex] : VexoraStyle.Sakura;
+        String name = square ? "square" : mono ? "mono" : style.name();
+
         if (phaseTicks == 100) {
+            if (mono) GuiThemes.select("Vexora Mono");
             Config.get().style.set(style);
+            if (square && GuiThemes.get() instanceof VexoraGuiTheme theme) {
+                originalCorners = theme.corners.get();
+                theme.corners.set(0);
+            }
             Tabs.get().getFirst().openScreen(GuiThemes.get());
         }
-        if (phaseTicks == 150) shoot("gui-" + style.name());
+        if (phaseTicks == 150) shoot("gui-" + name);
         if (!shotReady()) return;
 
         take();
-        if (GuiThemes.get() instanceof VexoraGuiTheme theme) log("style " + style + ": theme " + GuiThemes.get().name + ", accent=" + theme.accentColor.get() + ", slider=" + theme.sliderLeft.get());
+        if (GuiThemes.get() instanceof VexoraGuiTheme theme) log("style " + name + ": theme " + GuiThemes.get().name + ", accent=" + theme.accentColor.get() + ", slider=" + theme.sliderLeft.get());
         mc.gui.setScreen(null);
+        restoreTheme();
 
-        if (++shotIndex < VexoraStyle.values().length) {
-            next(Phase.STYLE_GUI);
-        } else {
-            checkDiscordWithoutId();
-            shotIndex = 0;
-            next(Phase.TITLE);
-            mc.disconnectFromWorld(Component.literal("Vexora self-test"));
-        }
+        next(++shotIndex < styles + 2 ? Phase.STYLE_GUI : Phase.GUI_USE);
     }
 
     /** With the application ID taken out the presence must switch itself off. */
@@ -725,6 +742,9 @@ public final class VexoraSelfTest {
         Xray xray = Modules.get().get(Xray.class);
         if (originalBlockXray != null && xray.isActive() != originalBlockXray) xray.toggle();
 
+        if (guiCheck != null) guiCheck.restore();
+        restoreTheme();
+
         if (originalStyle != null) {
             Config.get().style.set(originalStyle);
             Config.get().mainMenu.set(originalMainMenu);
@@ -735,6 +755,13 @@ public final class VexoraSelfTest {
         }
 
         mc.options.save();
+    }
+
+    /** Puts back the corners and the theme that the GUI shots changed. */
+    private void restoreTheme() {
+        if (originalCorners != null && GuiThemes.get() instanceof VexoraGuiTheme theme) theme.corners.set(originalCorners);
+        originalCorners = null;
+        if (originalThemeName != null && !GuiThemes.get().name.equals(originalThemeName)) GuiThemes.select(originalThemeName);
     }
 
     private List<String> buttonLabels() {

@@ -62,6 +62,8 @@ public abstract class WidgetScreen extends Screen {
     private double lastMouseX, lastMouseY;
 
     public double animProgress;
+    /** Time since the screen came on show: its windows enter one after the other, every time. */
+    private double entrance;
 
     private List<Runnable> onClosed;
 
@@ -281,7 +283,8 @@ public abstract class WidgetScreen extends Screen {
         mouseX *= s;
         mouseY *= s;
 
-        animProgress += (delta / 20 * 14) * (closing ? -1 : 1);
+        double step = theme.animationDelta(delta / 20);
+        animProgress += step * (closing ? -8 : 6);
         animProgress = Mth.clamp(animProgress, 0, 1);
 
         if (closing && (animProgress == 0 || parent != null)) {
@@ -298,10 +301,15 @@ public abstract class WidgetScreen extends Screen {
         RENDERER.theme = theme;
         theme.beforeRender();
 
+        entrance = Math.min(entrance + step, 10);
+        RENDERER.delta = step;
+        RENDERER.entrance = entrance;
+
         RENDERER.begin(graphics);
-        RENDERER.setAlpha(animProgress);
+        double alpha = RENDERER.pushAlpha(animProgress);
         root.render(RENDERER, mouseX, mouseY, delta / 20);
-        RENDERER.setAlpha(1);
+        VexoraParticles.renderBursts(RENDERER, theme);
+        RENDERER.popAlpha(alpha);
         RENDERER.end();
 
         boolean tooltip = RENDERER.renderTooltip(graphics, mouseX, mouseY, delta / 20);
@@ -341,6 +349,9 @@ public abstract class WidgetScreen extends Screen {
 
     @Override
     public void removed() {
+        entrance = 0;
+        VexoraParticles.clear();
+
         if (!closed || lockedAllowClose) {
             closed = true;
             onClosed();
@@ -385,6 +396,11 @@ public abstract class WidgetScreen extends Screen {
         removed();
 
         onClose = preOnClose;
+    }
+
+    /** Runs the action on every widget of the screen. */
+    public void loopWidgets(Consumer<WWidget> action) {
+        loopWidgets(root, action);
     }
 
     private void loopWidgets(WWidget widget, Consumer<WWidget> action) {

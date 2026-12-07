@@ -23,6 +23,11 @@ public final class VexoraWatermark {
     private static final Identifier LOGO = VexoraClient.identifier("textures/vexora_large.png");
     private static final int TEXTURE_SIZE = 512;
 
+    public enum Motion {
+        Still,
+        Breathing
+    }
+
     private VexoraWatermark() {
     }
 
@@ -48,9 +53,12 @@ public final class VexoraWatermark {
         // Always centred. The game menu gets a much bigger mark that fills most of the screen.
         double scale = gameMenu ? 1.0 : 0.62;
         int size = Mth.clamp((int) (Math.min(width, height) * scale), 96, gameMenu ? 1200 : 420);
-        int x = (width - size) / 2;
-        int y = (height - size) / 2;
+        float breath = config.menuWatermarkMotion.get() == Motion.Breathing ? (float) (1 + 0.025 * Math.sin(System.nanoTime() / 1.0e9 * 0.8)) : 1;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0.0F, 0.0F, size, size, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, color);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(width / 2.0F, height / 2.0F);
+        graphics.pose().scale(breath);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, -size / 2, -size / 2, 0.0F, 0.0F, size, size, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, TEXTURE_SIZE, color);
+        graphics.pose().popMatrix();
     }
 }

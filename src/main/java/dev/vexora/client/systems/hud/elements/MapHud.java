@@ -135,7 +135,7 @@ public class MapHud extends HudElement {
     public void render(HudRenderer renderer) {
         if (mapComponent == null || mapState == null) {
             if (HudEditorScreen.isOpen()) {
-                renderer.quad(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
+                renderer.background(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
                 renderer.line(this.x, this.y, this.x + getWidth(), this.y + this.getHeight(), Color.GRAY);
                 renderer.line(this.x + getWidth(), this.y, this.x, this.y + this.getHeight(), Color.GRAY);
             }
@@ -144,7 +144,7 @@ public class MapHud extends HudElement {
         }
 
         if (background.get()) {
-            renderer.quad(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
+            renderer.background(this.x, this.y, getWidth(), getHeight(), backgroundColor.get());
         }
 
         renderer.post(() -> {

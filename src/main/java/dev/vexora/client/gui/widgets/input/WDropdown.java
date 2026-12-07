@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.widgets.input;
 
+import dev.vexora.client.gui.utils.Animation;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.utils.Cell;
 import dev.vexora.client.gui.widgets.WRoot;
@@ -110,7 +111,7 @@ public abstract class WDropdown<T> extends WPressable {
     public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         boolean render = super.render(renderer, mouseX, mouseY, delta);
 
-        animProgress += (expanded ? 1 : -1) * delta * 14;
+        animProgress += (expanded ? 1 : -1) * renderer.delta * 8;
         animProgress = Mth.clamp(animProgress, 0, 1);
 
         WView view = getView();
@@ -118,7 +119,7 @@ public abstract class WDropdown<T> extends WPressable {
 
         if (!render && animProgress > 0 && rootInView) {
             double dropdownY = y + height;
-            double scissorHeight = Math.min(root.height * animProgress, getWindowHeight() - dropdownY);
+            double scissorHeight = Math.min(root.height * Animation.easeOut(animProgress), getWindowHeight() - dropdownY);
 
             renderer.absolutePost(() -> {
                 renderer.scissorStart(x, dropdownY, width, scissorHeight);

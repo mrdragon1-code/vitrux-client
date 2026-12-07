@@ -12,6 +12,7 @@ import dev.vexora.client.gui.widgets.pressable.WTriangle;
 public class WVexoraTriangle extends WTriangle implements VexoraWidget {
     @Override
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-        renderer.rotatedQuad(x, y, width, height, rotation, GuiRenderer.TRIANGLE, theme().backgroundColor.get(pressed, mouseOver));
+        // Coloured like text: the background colour vanishes on the dark headers
+        renderer.rotatedQuad(x, y, width, height, rotation, GuiRenderer.TRIANGLE, pressed || mouseOver ? theme().textColor.get() : theme().textSecondaryColor.get());
     }
 }

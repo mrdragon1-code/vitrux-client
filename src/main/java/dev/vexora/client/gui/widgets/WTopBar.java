@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.widgets;
 
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.commands.commands.DiscordCommand;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.tabs.Tab;
@@ -38,6 +39,24 @@ public abstract class WTopBar extends WHorizontalList {
         add(new WDiscordButton()).widget().tooltip = "Join the Vexora Discord server.";
     }
 
+    @Override
+    protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+        double radius = theme.scale(theme.cornerRadius());
+
+        renderer.newLayer();
+        renderer.shadow(x, y, width, height, radius, Renderer2D.ALL);
+        renderer.roundedQuad(x, y, width, height, radius, Renderer2D.ALL, getButtonColor(false, false));
+    }
+
+    /** A button of the bar lights up inside it, clear of its edge. */
+    private void highlight(GuiRenderer renderer, WWidget button, boolean pressed, boolean hovered) {
+        if (!pressed && !hovered) return;
+
+        double inset = theme.scale(2);
+        renderer.roundedQuad(button.x + inset, button.y + inset, button.width - inset * 2, button.height - inset * 2,
+            theme.scale(theme.cornerRadius() * 2 / 3), Renderer2D.ALL, getButtonColor(pressed, hovered));
+    }
+
     /** The Vexora mark at the start of the bar, square and as tall as the tab buttons. */
     protected class WLogo extends WWidget {
         @Override
@@ -50,7 +69,6 @@ public abstract class WTopBar extends WHorizontalList {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             double inset = pad() * 0.5;
-            renderer.quad(x, y, width, height, getButtonColor(false, false));
             renderer.quad(x + inset, y + inset, width - inset * 2, height - inset * 2, GuiRenderer.VEXORA, getNameColor());
         }
     }
@@ -73,7 +91,7 @@ public abstract class WTopBar extends WHorizontalList {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             double inset = pad() * 0.5;
-            renderer.quad(x, y, width, height, getButtonColor(pressed, mouseOver));
+            highlight(renderer, this, pressed, mouseOver);
             renderer.quad(x + inset, y + inset, width - inset * 2, height - inset * 2, GuiRenderer.DISCORD, getNameColor());
         }
     }
@@ -109,9 +127,7 @@ public abstract class WTopBar extends WHorizontalList {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             double pad = pad();
-            Color color = getButtonColor(pressed || (mc.gui.screen() instanceof TabScreen tabScreen && tabScreen.tab == tab), mouseOver);
-
-            renderer.quad(x, y, width, height, color);
+            highlight(renderer, this, pressed || (mc.gui.screen() instanceof TabScreen tabScreen && tabScreen.tab == tab), mouseOver);
             renderer.text(tab.name, x + pad, y + pad, getNameColor(), false);
         }
     }

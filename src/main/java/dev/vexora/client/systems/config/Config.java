@@ -5,6 +5,7 @@
 
 package dev.vexora.client.systems.config;
 
+import dev.vexora.client.gui.VexoraWatermark;
 import dev.vexora.client.VexoraClient;
 import dev.vexora.client.gui.GuiThemes;
 import dev.vexora.client.gui.VexoraStyle;
@@ -38,7 +39,7 @@ public class Config extends System<Config> {
     public final Setting<VexoraStyle> style = sgVisual.add(new EnumSetting.Builder<VexoraStyle>()
         .name("style")
         .description("Artwork of the menus and colours of the Vexora GUI. Colors you changed yourself stay as they are.")
-        .defaultValue(VexoraStyle.NightTeal)
+        .defaultValue(VexoraStyle.Sakura)
         .onChanged(GuiThemes::applyStyle)
         .build()
     );
@@ -101,6 +102,14 @@ public class Config extends System<Config> {
         .defaultValue(40)
         .range(0, 255)
         .sliderRange(0, 120)
+        .visible(menuWatermark::get)
+        .build()
+    );
+
+    public final Setting<VexoraWatermark.Motion> menuWatermarkMotion = sgVisual.add(new EnumSetting.Builder<VexoraWatermark.Motion>()
+        .name("menu-watermark-motion")
+        .description("Keeps the menu watermark still, or lets it grow and shrink slowly.")
+        .defaultValue(VexoraWatermark.Motion.Still)
         .visible(menuWatermark::get)
         .build()
     );

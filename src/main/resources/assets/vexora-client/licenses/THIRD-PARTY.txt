@@ -39,6 +39,8 @@ The Apache License 2.0 is in Apache-2.0.txt and the LGPL 3.0 in LGPL-3.0.txt nex
 
 Fonts
 
+Nunito (static instance, weight 600), SIL Open Font License 1.1 - ../fonts/OFL-Nunito.txt
+Fredoka (static instance, weight 500), SIL Open Font License 1.1 - ../fonts/OFL-Fredoka.txt
 Rajdhani, SIL Open Font License 1.1 - ../fonts/OFL-Rajdhani.txt
 Comfortaa, SIL Open Font License 1.1 - ../fonts/OFL-Comfortaa.txt
 JetBrains Mono 2.001, Apache-2.0 - (c) 2000-2020 JetBrains s.r.o.

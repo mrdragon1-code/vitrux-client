@@ -21,6 +21,7 @@ public class MakeTextures {
         new Style("ink-gold", 0x1B150E, 0x090706, 0xC9A45C, 0xEFE5CC, 0x5C4524, 11),
         new Style("night-teal", 0x081620, 0x020507, 0x00C8AA, 0xE6F7F4, 0x0B4A48, 23),
         new Style("slate-red", 0x202126, 0x0C0D0F, 0xC9604A, 0xEAE0D5, 0x5A2C24, 37),
+        new Style("sakura", 0x241C2A, 0x161416, 0xE8A0B8, 0xF2EDF0, 0x5B4266, 53),
     };
 
     static final int W = 1920, H = 1080;
@@ -37,12 +38,15 @@ public class MakeTextures {
         sprites.mkdirs();
         save(scaled(ImageIO.read(new File(assets, "textures/icons/gui/discord.png")), 30), sprites, "discord.png");
 
+        // The petal of the Sakura style, white so that it takes any colour
+        save(petalIcon(), new File(assets, "textures/icons/gui"), "petal.png");
+
         for (Style style : STYLES) {
             File folder = new File(assets, "textures/themes/" + style.id());
             folder.mkdirs();
             save(background(style, rajdhani), folder, "background.png");
             save(ring(style), folder, "ring.png");
-            save(panel(style), folder, "panel.png");
+            save(style.id().equals("sakura") ? blossomPanel(style) : panel(style), folder, "panel.png");
             save(wordmark(style, rajdhani), folder, "wordmark.png");
             for (String smooth : new String[]{"background.png", "ring.png", "wordmark.png"}) {
                 Files.writeString(new File(folder, smooth + ".mcmeta").toPath(), "{\"texture\": {\"blur\": true, \"clamp\": true}}");
@@ -212,6 +216,8 @@ public class MakeTextures {
             g.fill(circle(p[0], p[1], 2.6));
         }
 
+        if (s.id().equals("sakura")) blossoms(g, s, random);
+
         // Vignette
         g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) (W * 0.62), new float[]{0f, 0.55f, 1f},
             new Color[]{color(0, 0), color(0, 20), color(0, 205)}));
@@ -219,6 +225,92 @@ public class MakeTextures {
         g.dispose();
 
         grain(image, s.seed(), 1.0);
+        return image;
+    }
+
+    /** A petal with its notch, its stem end on the origin and its tip upwards. */
+    static Shape petal(double length) {
+        double w = length * 0.42;
+        Path2D path = new Path2D.Double();
+        path.moveTo(0, 0);
+        path.curveTo(-w * 1.3, -length * 0.25, -w * 1.15, -length * 0.85, -w * 0.42, -length);
+        path.quadTo(-w * 0.12, -length * 0.94, 0, -length * 0.82);
+        path.quadTo(w * 0.12, -length * 0.94, w * 0.42, -length);
+        path.curveTo(w * 1.15, -length * 0.85, w * 1.3, -length * 0.25, 0, 0);
+        path.closePath();
+        return path;
+    }
+
+    static void loosePetal(Graphics2D g, double x, double y, double size, double turn, int rgb, int alpha) {
+        AffineTransform before = g.getTransform();
+        g.translate(x, y);
+        g.rotate(turn);
+        g.setColor(color(rgb, alpha));
+        g.fill(petal(size));
+        g.setTransform(before);
+    }
+
+    static void blossom(Graphics2D g, double x, double y, double size, double turn, int rgb, int heart, int alpha) {
+        for (int i = 0; i < 5; i++) loosePetal(g, x, y, size, turn + Math.PI * 2 / 5 * i, rgb, alpha);
+        g.setColor(color(heart, Math.min(255, alpha + 60)));
+        g.fill(circle(x, y, size * 0.16));
+    }
+
+    /** A bough of cherry blossom reaching in from a corner: its branches and their flowers. */
+    static void bough(Graphics2D g, Style s, double fromX, double fromY, int toRight, Random random) {
+        for (int branch = 0; branch < 3; branch++) {
+            double endX = fromX + toRight * (330 + branch * 150), endY = fromY + 300 - branch * 95;
+            double midX = (fromX + endX) / 2 + toRight * 40, midY = (fromY + endY) / 2 - 70;
+            g.setStroke(new BasicStroke(13 - branch * 3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(color(0x6A4A5C, 215));
+            g.draw(new QuadCurve2D.Double(fromX, fromY, midX, midY, endX, endY));
+
+            for (int i = 0; i < 16 - branch * 2; i++) {
+                double t = 0.25 + random.nextDouble() * 0.75, u = 1 - t;
+                double x = u * u * fromX + 2 * u * t * midX + t * t * endX + random.nextGaussian() * 24;
+                double y = u * u * fromY + 2 * u * t * midY + t * t * endY + random.nextGaussian() * 24;
+                blossom(g, x, y, 15 + random.nextDouble() * 17, random.nextDouble() * 6.3,
+                    random.nextBoolean() ? s.line() : 0xF3C6D6, 0xC9A0DC, 120 + random.nextInt(100));
+            }
+        }
+    }
+
+    static void blossoms(Graphics2D g, Style s, Random random) {
+        bough(g, s, -30, -20, 1, random);
+        bough(g, s, W + 30, H * 0.12, -1, random);
+
+        for (int i = 0; i < 90; i++) {
+            loosePetal(g, random.nextDouble() * W, H * 0.25 + random.nextDouble() * H * 0.75, 8 + random.nextDouble() * 14,
+                random.nextDouble() * 6.3, i % 4 == 0 ? 0xC9A0DC : s.line(), 35 + random.nextInt(75));
+        }
+    }
+
+    /** The panel pattern of Sakura: sparse, faint blossoms and petals that join without seams. */
+    static BufferedImage blossomPanel(Style s) {
+        int size = 256;
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = smooth(image);
+        Random random = new Random(s.seed() + 100);
+        for (int i = 0; i < 14; i++) {
+            double x = random.nextInt(size), y = random.nextInt(size), turn = random.nextDouble() * 6.3;
+            for (int dx = -size; dx <= size; dx += size) {
+                for (int dy = -size; dy <= size; dy += size) {
+                    if (i < 3) blossom(g, x + dx, y + dy, 11, turn, s.line(), s.light(), 17);
+                    else loosePetal(g, x + dx, y + dy, 9, turn, s.line(), 22);
+                }
+            }
+        }
+        g.dispose();
+        return image;
+    }
+
+    static BufferedImage petalIcon() {
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = smooth(image);
+        g.translate(32, 61);
+        g.setColor(Color.WHITE);
+        g.fill(petal(58));
+        g.dispose();
         return image;
     }
 

@@ -5,6 +5,7 @@
 
 package dev.vexora.client.gui.themes.vexora.widgets;
 
+import dev.vexora.client.renderer.Renderer2D;
 import dev.vexora.client.gui.renderer.GuiRenderer;
 import dev.vexora.client.gui.themes.vexora.VexoraWidget;
 import dev.vexora.client.gui.widgets.WTooltip;
@@ -21,7 +22,8 @@ public class WVexoraTooltip extends WTooltip implements VexoraWidget {
         if (TextRenderer.get() == VanillaTextRenderer.INSTANCE) {
             renderer.fill(this, theme().backgroundColor.get());
         } else {
-            renderer.quad(this, theme().backgroundColor.get());
+            renderer.shadow(x, y, width, height, theme().controlRadius(), Renderer2D.ALL);
+            renderer.roundedQuad(x, y, width, height, theme().controlRadius(), Renderer2D.ALL, theme().backgroundColor.get());
         }
     }
 }
