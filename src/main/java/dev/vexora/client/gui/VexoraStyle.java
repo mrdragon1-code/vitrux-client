@@ -94,7 +94,7 @@ public enum VexoraStyle {
         SettingColor separatorCenter, SettingColor separatorEdges,
         SettingColor scrollbar, SettingColor scrollbarHovered, SettingColor scrollbarPressed, SettingColor sliderRight
     ) {
-        /** The greys three of the styles shared before they had their own: still stock colours, so a style replaces them. */
+        /** The greys three of the styles shared before they had their own, replaced once in themes saved back then. */
         public static final Surfaces NEUTRAL = new Surfaces(
             new SettingColor(20, 20, 20, 200), new SettingColor(30, 30, 30, 200), new SettingColor(40, 40, 40, 200), new SettingColor(50, 50, 50),
             new SettingColor(0, 0, 0), new SettingColor(10, 10, 10), new SettingColor(20, 20, 20),

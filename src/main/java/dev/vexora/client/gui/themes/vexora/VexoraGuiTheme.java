@@ -63,6 +63,15 @@ public class VexoraGuiTheme extends GuiTheme {
         .build()
     );
 
+    /** Set once the stock colours of earlier builds have been replaced: from then on those are the player's choice. */
+    private final Setting<Boolean> migratedColors = sgGeneral.add(new BoolSetting.Builder()
+        .name("migrated-colors")
+        .description("The colors of earlier builds have been replaced.")
+        .defaultValue(false)
+        .visible(() -> false)
+        .build()
+    );
+
     public final Setting<Double> scale = sgGeneral.add(new DoubleSetting.Builder()
         .name("scale")
         .description("Scale of the GUI.")
@@ -308,7 +317,7 @@ public class VexoraGuiTheme extends GuiTheme {
 
         restyle(accentColor, style, s -> s.accent);
         restyle(checkboxColor, style, s -> s.accent);
-        restyle(headerColor, style, s -> s.header, OLD_HEADERS);
+        restyle(headerColor, style, s -> s.header, earlier(OLD_HEADERS));
         restyle(sliderLeft, style, s -> s.sliderLeft, OLD_SLIDER_LEFT);
         restyle(sliderHandle.normal, style, s -> s.accent, OLD_HANDLE);
         restyle(sliderHandle.hovered, style, s -> s.hovered, OLD_HANDLE_HOVERED);
@@ -334,6 +343,7 @@ public class VexoraGuiTheme extends GuiTheme {
         resurface(sliderRight, style, VexoraStyle.Surfaces::sliderRight);
 
         appliedStyle.set(style);
+        migratedColors.set(true);
     }
 
     private void restyle(Setting<SettingColor> setting, VexoraStyle style, Function<VexoraStyle, SettingColor> color, SettingColor... older) {
@@ -344,7 +354,12 @@ public class VexoraGuiTheme extends GuiTheme {
     }
 
     private void resurface(Setting<SettingColor> setting, VexoraStyle style, Function<VexoraStyle.Surfaces, SettingColor> color) {
-        restyle(setting, style, s -> color.apply(s.surfaces), color.apply(VexoraStyle.Surfaces.NEUTRAL));
+        restyle(setting, style, s -> color.apply(s.surfaces), earlier(color.apply(VexoraStyle.Surfaces.NEUTRAL)));
+    }
+
+    /** Stock colours of earlier builds, which only a theme saved by one of them under such a style still holds. */
+    private SettingColor[] earlier(SettingColor... colors) {
+        return !migratedColors.get() && appliedStyle.get() != VexoraStyle.Sakura ? colors : new SettingColor[0];
     }
 
     private Setting<SettingColor> color(SettingGroup group, String name, String description, SettingColor color) {
