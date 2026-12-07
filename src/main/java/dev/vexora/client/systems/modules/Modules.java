@@ -421,6 +421,7 @@ public class Modules extends System<Modules> {
         add(new AutoTotem());
         add(new AutoTrap());
         add(new AutoWeapon());
+        add(new MaceAssist());
         add(new AutoWeb());
         add(new BedAura());
         add(new BowAimbot());
@@ -552,6 +553,10 @@ public class Modules extends System<Modules> {
     private void initWorld() {
         add(new Ambience());
         add(new AutoBreed());
+        add(new AutoFarm());
+        add(new AutoTrader());
+        add(new ChestTracker());
+        add(new NewChunks());
         add(new AutoBrewer());
         add(new AutoMount());
         add(new AutoNametag());
