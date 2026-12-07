@@ -25,7 +25,16 @@ public enum VexoraStyle {
         new SettingColor(214, 114, 92), new SettingColor(226, 134, 112), Surfaces.STEEL),
     Sakura("Sakura", "sakura", VexoraSkin.Hanami, 0x161416, 0xE8A0B8, 0xF2EDF0,
         new SettingColor(232, 160, 184), new SettingColor(32, 28, 32), new SettingColor(190, 124, 148),
-        new SettingColor(238, 178, 198), new SettingColor(244, 196, 212), Surfaces.PLUM);
+        new SettingColor(238, 178, 198), new SettingColor(244, 196, 212), Surfaces.PLUM),
+    MatchaNeko("Matcha Neko", "matcha-neko", VexoraSkin.Neko, 0x14190F, 0xA8CC80, 0xF4F0E0,
+        new SettingColor(168, 204, 128), new SettingColor(42, 54, 36), new SettingColor(124, 156, 92),
+        new SettingColor(186, 218, 148), new SettingColor(204, 230, 170), Surfaces.MATCHA),
+    Galaxy("Galaxy", "galaxy", VexoraSkin.Cosmos, 0x07061A, 0xAA92FF, 0xECE8FA,
+        new SettingColor(170, 146, 255), new SettingColor(30, 24, 58), new SettingColor(120, 98, 200),
+        new SettingColor(190, 170, 255), new SettingColor(208, 192, 255), Surfaces.COSMOS),
+    Snowfall("Snowfall", "snowfall", VexoraSkin.Frost, 0x0A111C, 0x96D0F4, 0xECF5FC,
+        new SettingColor(150, 208, 244), new SettingColor(28, 42, 60), new SettingColor(100, 152, 196),
+        new SettingColor(176, 222, 250), new SettingColor(198, 234, 255), Surfaces.FROST);
 
     private final String title;
     private final String id;
@@ -125,6 +134,30 @@ public enum VexoraStyle {
             new SettingColor(234, 224, 213), new SettingColor(168, 164, 160), new SettingColor(122, 120, 120),
             new SettingColor(201, 96, 74), new SettingColor(120, 124, 132, 90),
             new SettingColor(70, 74, 82, 230), new SettingColor(90, 94, 104, 230), new SettingColor(110, 116, 128, 230), new SettingColor(62, 65, 72)
+        );
+
+        static final Surfaces MATCHA = new Surfaces(
+            new SettingColor(28, 34, 26, 238), new SettingColor(38, 46, 34, 242), new SettingColor(48, 58, 42, 246), new SettingColor(46, 60, 38),
+            new SettingColor(54, 68, 44), new SettingColor(100, 126, 78), new SettingColor(140, 170, 104),
+            new SettingColor(244, 240, 224), new SettingColor(180, 188, 160), new SettingColor(132, 142, 116),
+            new SettingColor(168, 204, 128), new SettingColor(110, 134, 84, 90),
+            new SettingColor(70, 88, 54, 230), new SettingColor(90, 112, 70, 230), new SettingColor(110, 136, 86, 230), new SettingColor(58, 70, 46)
+        );
+
+        static final Surfaces COSMOS = new Surfaces(
+            new SettingColor(19, 16, 36, 236), new SettingColor(30, 26, 52, 240), new SettingColor(40, 36, 68, 245), new SettingColor(42, 34, 74),
+            new SettingColor(50, 44, 84), new SettingColor(94, 82, 150), new SettingColor(130, 116, 200),
+            new SettingColor(236, 232, 250), new SettingColor(168, 160, 200), new SettingColor(122, 114, 158),
+            new SettingColor(170, 146, 255), new SettingColor(100, 86, 170, 90),
+            new SettingColor(64, 54, 108, 230), new SettingColor(84, 72, 136, 230), new SettingColor(104, 90, 164, 230), new SettingColor(48, 40, 82)
+        );
+
+        static final Surfaces FROST = new Surfaces(
+            new SettingColor(22, 30, 42, 236), new SettingColor(32, 43, 58, 240), new SettingColor(42, 56, 74, 245), new SettingColor(38, 58, 80),
+            new SettingColor(50, 68, 90), new SettingColor(96, 128, 160), new SettingColor(136, 174, 208),
+            new SettingColor(236, 245, 252), new SettingColor(164, 186, 206), new SettingColor(118, 140, 162),
+            new SettingColor(150, 208, 244), new SettingColor(90, 130, 170, 90),
+            new SettingColor(60, 86, 114, 230), new SettingColor(78, 108, 140, 230), new SettingColor(96, 130, 166, 230), new SettingColor(48, 66, 86)
         );
 
         static final Surfaces PLUM = new Surfaces(

@@ -22,6 +22,9 @@ public class MakeTextures {
         new Style("night-teal", 0x081620, 0x020507, 0x00C8AA, 0xE6F7F4, 0x0B4A48, 23),
         new Style("slate-red", 0x202126, 0x0C0D0F, 0xC9604A, 0xEAE0D5, 0x5A2C24, 37),
         new Style("sakura", 0x241C2A, 0x161416, 0xE8A0B8, 0xF2EDF0, 0x5B4266, 53),
+        new Style("matcha-neko", 0x26301F, 0x14190F, 0xA8CC80, 0xF4F0E0, 0x4E6A34, 61),
+        new Style("galaxy", 0x151033, 0x07061A, 0xAA92FF, 0xECE8FA, 0x3C2C78, 71),
+        new Style("snowfall", 0x172A44, 0x0A111C, 0x96D0F4, 0xECF5FC, 0x2C5478, 83),
     };
 
     static final int W = 1920, H = 1080;
@@ -50,8 +53,8 @@ public class MakeTextures {
             save(ring(style), folder, "ring.png");
             save(panel(style), folder, "panel.png");
             Font title = switch (style.id()) {
-                case "sakura" -> fredoka;
-                case "ink-gold" -> garamond;
+                case "sakura", "matcha-neko" -> fredoka;
+                case "ink-gold", "snowfall" -> garamond;
                 case "night-teal" -> comfortaa;
                 default -> rajdhani;
             };
@@ -167,6 +170,9 @@ public class MakeTextures {
             case "ink-gold" -> study(g, s, font, random);
             case "night-teal" -> aquarium(g, s, random);
             case "slate-red" -> workshop(g, s, font, random);
+            case "matcha-neko" -> catCafe(g, s, random);
+            case "galaxy" -> deepSky(g, s, random);
+            case "snowfall" -> winter(g, s, random);
             default -> hanami(g, s, random);
         }
 
@@ -461,6 +467,286 @@ public class MakeTextures {
         blossoms(g, s, random);
     }
 
+    /** Matcha Neko, a cat café after hours: cats on the shelves, a cup of tea, trailing leaves and paw prints. */
+    static void catCafe(Graphics2D g, Style s, Random random) {
+        for (int x = 40; x < W; x += 96) {
+            for (int y = 40; y < H; y += 96) {
+                g.setColor(color(s.light(), 12));
+                g.fill(circle(x + (y / 96 % 2) * 48, y, 7));
+            }
+        }
+
+        // Counter and shelves
+        g.setPaint(new GradientPaint(0, H - 170, color(0x4A3526, 235), 0, H, color(0x241A12, 255)));
+        g.fillRect(0, H - 170, W, 170);
+        g.setColor(color(0x6B4C36, 255));
+        g.fillRect(0, H - 176, W, 12);
+        g.fill(new RoundRectangle2D.Double(90, 460, 430, 18, 12, 12));
+        g.fill(new RoundRectangle2D.Double(W - 470, 360, 380, 18, 12, 12));
+
+        cat(g, 0x11150D, 200, 460, 1.0, 1);
+        cat(g, 0x1B2114, 400, 460, 0.75, -1);
+        cat(g, 0x11150D, W - 300, 360, 0.9, -1);
+        cat(g, 0x0B0E08, 1560, H - 176, 1.25, -1);
+
+        // The cup, with steam
+        double x = 330, y = H - 176;
+        g.setColor(color(s.light(), 225));
+        g.fill(new RoundRectangle2D.Double(x - 80, y - 120, 160, 120, 40, 70));
+        g.setStroke(round(16f));
+        g.draw(new Arc2D.Double(x + 52, y - 96, 62, 62, -90, 180, Arc2D.OPEN));
+        g.setColor(color(s.line(), 255));
+        g.fill(new Ellipse2D.Double(x - 68, y - 130, 136, 30));
+        paw(g, x, y - 52, 48, s.line(), 255);
+        g.setStroke(round(6f));
+        g.setColor(color(s.light(), 90));
+        for (int i = -1; i <= 1; i++) {
+            Path2D steam = new Path2D.Double();
+            steam.moveTo(x + i * 34, y - 142);
+            steam.curveTo(x + i * 34 - 24, y - 180, x + i * 34 + 24, y - 205, x + i * 34, y - 245);
+            g.draw(steam);
+        }
+
+        // Vines hanging from the ceiling
+        for (int vine = 0; vine < 12; vine++) {
+            double vx = vine < 6 ? 40 + vine * 74 : W - 40 - (vine - 6) * 74;
+            double length = 120 + random.nextDouble() * 230;
+            g.setStroke(round(3f));
+            g.setColor(color(s.line(), 110));
+            g.draw(new QuadCurve2D.Double(vx, -10, vx + random.nextGaussian() * 40, length * 0.6, vx + random.nextGaussian() * 20, length));
+            for (int i = 0; i < 9; i++) {
+                leaf(g, vx + random.nextGaussian() * 16, length * i / 9 + 12, 18 + random.nextDouble() * 16, random.nextDouble() * 6.3,
+                    s.line(), 90 + random.nextInt(120));
+            }
+        }
+
+        // A trail of prints crossing the room
+        for (int i = 0; i < 14; i++) {
+            AffineTransform before = g.getTransform();
+            g.translate(620 + i * 82, H - 250 - Math.sin(i * 0.45) * 90 - (i % 2) * 38);
+            g.rotate(1.35 - Math.cos(i * 0.45) * 0.4);
+            paw(g, 0, 0, 30, s.light(), 26 + i * 4);
+            g.setTransform(before);
+        }
+    }
+
+    /** A sitting cat seen from behind, its feet at the given point. */
+    static void cat(Graphics2D g, int rgb, double x, double y, double size, int tailSide) {
+        g.setColor(color(rgb, 245));
+        g.fill(new Ellipse2D.Double(x - 48 * size, y - 100 * size, 96 * size, 104 * size));
+        double headY = y - 118 * size;
+        g.fill(circle(x, headY, 36 * size));
+        for (int side = -1; side <= 1; side += 2) {
+            Path2D ear = new Path2D.Double();
+            ear.moveTo(x + side * 34 * size, headY - 10 * size);
+            ear.lineTo(x + side * 28 * size, headY - 54 * size);
+            ear.lineTo(x + side * 4 * size, headY - 32 * size);
+            ear.closePath();
+            g.fill(ear);
+        }
+        Path2D tail = new Path2D.Double();
+        tail.moveTo(x + tailSide * 30 * size, y - 12 * size);
+        tail.curveTo(x + tailSide * 110 * size, y + 4 * size, x + tailSide * 108 * size, y - 70 * size, x + tailSide * 82 * size, y - 92 * size);
+        g.setStroke(round((float) (17 * size)));
+        g.draw(tail);
+    }
+
+    /** Galaxy, a night of stargazing: coloured clouds, a ringed planet, constellations and shooting stars. */
+    static void deepSky(Graphics2D g, Style s, Random random) {
+        int[] clouds = {0x5B3CC4, 0x2C5AC8, 0xB04CA8, 0x3C2C78};
+        for (int i = 0; i < 26; i++) {
+            double t = i / 25.0;
+            double x = t * W + random.nextGaussian() * 120, y = H * (0.78 - t * 0.55) + random.nextGaussian() * 110;
+            double r = 150 + random.nextDouble() * 220;
+            int rgb = clouds[random.nextInt(clouds.length)];
+            g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) r, new float[]{0f, 1f},
+                new Color[]{color(rgb, 48), color(rgb, 0)}));
+            g.fill(circle(x, y, r));
+        }
+
+        for (int i = 0; i < 700; i++) {
+            g.setColor(color(i % 5 == 0 ? s.line() : s.light(), 40 + random.nextInt(170)));
+            g.fill(circle(random.nextDouble() * W, random.nextDouble() * H, 0.5 + Math.pow(random.nextDouble(), 4) * 2.6));
+        }
+        for (int i = 0; i < 18; i++) {
+            g.setColor(color(s.light(), 130 + random.nextInt(100)));
+            g.fill(sparkle(random.nextDouble() * W, random.nextDouble() * H, 6 + random.nextDouble() * 13));
+        }
+
+        ringedPlanet(g, s, W - 360, 280, 130);
+        g.setPaint(new GradientPaint(210, H - 330, color(0xD8CCFF, 235), 330, H - 190, color(0x4A3A90, 235)));
+        g.fill(circle(270, H - 260, 62));
+        g.setColor(color(0x3C2C78, 110));
+        g.fill(circle(250, H - 280, 15));
+        g.fill(circle(296, H - 244, 10));
+
+        double[][][] constellations = {
+            {{150, 190}, {260, 150}, {330, 250}, {450, 230}, {520, 330}},
+            {{W - 520, H - 190}, {W - 420, H - 300}, {W - 300, H - 240}, {W - 210, H - 360}, {W - 130, H - 290}},
+        };
+        for (double[][] points : constellations) {
+            g.setStroke(new BasicStroke(1.2f));
+            g.setColor(color(s.line(), 90));
+            for (int i = 1; i < points.length; i++) g.draw(new Line2D.Double(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]));
+            g.setColor(color(s.light(), 220));
+            for (double[] p : points) g.fill(sparkle(p[0], p[1], 11));
+        }
+
+        for (int i = 0; i < 3; i++) {
+            double x = 420 + i * 460 + random.nextDouble() * 120, y = 90 + random.nextDouble() * 120;
+            g.setPaint(new GradientPaint((float) x, (float) y, color(s.light(), 220), (float) (x - 190), (float) (y - 80), color(s.light(), 0)));
+            g.setStroke(round(2.4f));
+            g.draw(new Line2D.Double(x, y, x - 190, y - 80));
+        }
+    }
+
+    static void ringedPlanet(Graphics2D g, Style s, double x, double y, double r) {
+        AffineTransform before = g.getTransform();
+        g.rotate(-0.38, x, y);
+        g.setStroke(new BasicStroke((float) (r * 0.12)));
+        g.setColor(color(s.line(), 150));
+        Ellipse2D ring = new Ellipse2D.Double(x - r * 1.75, y - r * 0.42, r * 3.5, r * 0.84);
+        g.draw(new Arc2D.Double(ring.getBounds2D(), 0, 180, Arc2D.OPEN));
+        g.setPaint(new GradientPaint((float) (x - r), (float) (y - r), color(0xC9B8FF, 255), (float) (x + r), (float) (y + r), color(0x35246E, 255)));
+        g.fill(circle(x, y, r));
+        g.setStroke(new BasicStroke((float) (r * 0.12)));
+        g.setColor(color(s.line(), 205));
+        g.draw(new Arc2D.Double(ring.getBounds2D(), 180, 180, Arc2D.OPEN));
+        g.setTransform(before);
+    }
+
+    /** Snowfall, a winter night: northern lights over snowy peaks and pines. */
+    static void winter(Graphics2D g, Style s, Random random) {
+        for (int i = 0; i < 220; i++) {
+            g.setColor(color(s.light(), 30 + random.nextInt(130)));
+            g.fill(circle(random.nextDouble() * W, random.nextDouble() * H * 0.6, 0.5 + random.nextDouble() * 1.5));
+        }
+
+        int[] lights = {0x4CE0B0, 0x5AB8F0, 0x9A8CF0};
+        for (int band = 0; band < lights.length; band++) {
+            for (int x = 0; x < W; x += 7) {
+                double top = 110 + band * 70 + Math.sin(x / 230.0 + band * 2) * 80 + Math.sin(x / 77.0 + band) * 22;
+                double high = 170 + Math.sin(x / 130.0 + band) * 60 + random.nextDouble() * 40;
+                g.setPaint(new LinearGradientPaint(0, (float) top, 0, (float) (top + high), new float[]{0f, 0.25f, 1f},
+                    new Color[]{color(lights[band], 0), color(lights[band], 40), color(lights[band], 0)}));
+                g.fill(new Rectangle2D.Double(x, top, 9, high));
+            }
+        }
+
+        int[] rock = {0x2A4160, 0x1D2F48, 0x132236};
+        for (int layer = 0; layer < rock.length; layer++) {
+            double base = H * (0.70 + layer * 0.09);
+            for (int i = -1; i < 6; i++) {
+                double x = i * 380 + layer * 130 + random.nextDouble() * 90, wide = 330 + random.nextDouble() * 160;
+                double peak = base - 130 - random.nextDouble() * 170 + layer * 50;
+                Path2D mountain = new Path2D.Double();
+                mountain.moveTo(x - wide, H);
+                mountain.lineTo(x, peak);
+                mountain.lineTo(x + wide, H);
+                mountain.closePath();
+                g.setColor(color(rock[layer], 255));
+                g.fill(mountain);
+
+                double snow = (H - peak) * 0.16, spread = wide * 0.16;
+                Path2D cap = new Path2D.Double();
+                cap.moveTo(x, peak);
+                cap.lineTo(x + spread, peak + snow);
+                cap.lineTo(x + spread * 0.35, peak + snow * 0.72);
+                cap.lineTo(x - spread * 0.1, peak + snow * 1.12);
+                cap.lineTo(x - spread * 0.55, peak + snow * 0.7);
+                cap.lineTo(x - spread, peak + snow);
+                cap.closePath();
+                g.setColor(color(s.light(), 190 - layer * 40));
+                g.fill(cap);
+            }
+        }
+
+        for (int i = 0; i < 70; i++) {
+            double x = i < 35 ? random.nextDouble() * 560 : W - random.nextDouble() * 560;
+            pine(g, x, H + 10, 70 + random.nextDouble() * 150);
+        }
+
+        for (int i = 0; i < 130; i++) {
+            double r = 2 + Math.pow(random.nextDouble(), 3) * 15;
+            snowflake(g, random.nextDouble() * W, random.nextDouble() * H, r, s.light(), 50 + random.nextInt(120));
+        }
+    }
+
+    static void pine(Graphics2D g, double x, double y, double high) {
+        g.setColor(color(0x08121E, 245));
+        for (int i = 0; i < 4; i++) {
+            double top = y - high + i * high * 0.2, wide = high * (0.11 + i * 0.045);
+            Path2D tier = new Path2D.Double();
+            tier.moveTo(x, top);
+            tier.lineTo(x + wide, top + high * 0.34);
+            tier.lineTo(x - wide, top + high * 0.34);
+            tier.closePath();
+            g.fill(tier);
+        }
+        g.fill(new Rectangle2D.Double(x - high * 0.03, y - high * 0.2, high * 0.06, high * 0.2));
+    }
+
+    /** A paw print: the pad and four toes, within a square of the given size. */
+    static void paw(Graphics2D g, double x, double y, double size, int rgb, int alpha) {
+        g.setColor(color(rgb, alpha));
+        Path2D pad = new Path2D.Double();
+        pad.moveTo(x, y - size * 0.06);
+        pad.curveTo(x + size * 0.22, y - size * 0.06, x + size * 0.42, y + size * 0.3, x + size * 0.24, y + size * 0.42);
+        pad.curveTo(x + size * 0.1, y + size * 0.5, x + size * 0.04, y + size * 0.38, x, y + size * 0.38);
+        pad.curveTo(x - size * 0.04, y + size * 0.38, x - size * 0.1, y + size * 0.5, x - size * 0.24, y + size * 0.42);
+        pad.curveTo(x - size * 0.42, y + size * 0.3, x - size * 0.22, y - size * 0.06, x, y - size * 0.06);
+        pad.closePath();
+        g.fill(pad);
+        g.fill(new Ellipse2D.Double(x - size * 0.49, y - size * 0.18, size * 0.22, size * 0.28));
+        g.fill(new Ellipse2D.Double(x + size * 0.27, y - size * 0.18, size * 0.22, size * 0.28));
+        g.fill(new Ellipse2D.Double(x - size * 0.25, y - size * 0.46, size * 0.22, size * 0.3));
+        g.fill(new Ellipse2D.Double(x + size * 0.03, y - size * 0.46, size * 0.22, size * 0.3));
+    }
+
+    /** A pointed leaf with its stem end on the given point. */
+    static void leaf(Graphics2D g, double x, double y, double length, double turn, int rgb, int alpha) {
+        AffineTransform before = g.getTransform();
+        g.translate(x, y);
+        g.rotate(turn);
+        Path2D leaf = new Path2D.Double();
+        leaf.moveTo(0, 0);
+        leaf.quadTo(-length * 0.5, -length * 0.45, 0, -length);
+        leaf.quadTo(length * 0.5, -length * 0.45, 0, 0);
+        leaf.closePath();
+        g.setColor(color(rgb, alpha));
+        g.fill(leaf);
+        g.setTransform(before);
+    }
+
+    /** A star of four points with hollow sides. */
+    static Shape sparkle(double x, double y, double r) {
+        double c = r * 0.18;
+        Path2D star = new Path2D.Double();
+        star.moveTo(x, y - r);
+        star.quadTo(x + c, y - c, x + r, y);
+        star.quadTo(x + c, y + c, x, y + r);
+        star.quadTo(x - c, y + c, x - r, y);
+        star.quadTo(x - c, y - c, x, y - r);
+        star.closePath();
+        return star;
+    }
+
+    static void snowflake(Graphics2D g, double x, double y, double r, int rgb, int alpha) {
+        g.setStroke(round((float) Math.max(1, r * 0.17)));
+        g.setColor(color(rgb, alpha));
+        for (int arm = 0; arm < 6; arm++) {
+            double a = Math.PI / 3 * arm - Math.PI / 2;
+            double dx = Math.cos(a), dy = Math.sin(a);
+            g.draw(new Line2D.Double(x, y, x + dx * r, y + dy * r));
+            if (r < 6) continue;
+            for (int side = -1; side <= 1; side += 2) {
+                double b = a + side * 0.75;
+                g.draw(new Line2D.Double(x + dx * r * 0.58, y + dy * r * 0.58,
+                    x + dx * r * 0.58 + Math.cos(b) * r * 0.3, y + dy * r * 0.58 + Math.sin(b) * r * 0.3));
+            }
+        }
+    }
+
     /** A petal with its notch, its stem end on the origin and its tip upwards. */
     static Shape petal(double length) {
         double w = length * 0.42;
@@ -677,6 +963,38 @@ public class MakeTextures {
             g.draw(circle(32, 32, 27));
             g.draw(new Arc2D.Double(14, 14, 36, 36, 105, 60, Arc2D.OPEN));
         });
+        sprite(folder, "paw", g -> paw(g, 32, 33, 62, 0xFFFFFF, 255));
+        sprite(folder, "leaf", g -> {
+            leaf(g, 10, 54, 62, Math.PI / 4, 0xFFFFFF, 255);
+            g.setComposite(AlphaComposite.Clear);
+            g.setStroke(round(3f));
+            g.draw(new Line2D.Double(16, 48, 42, 22));
+        });
+        sprite(folder, "star", g -> g.fill(sparkle(32, 32, 31)));
+        sprite(folder, "planet", g -> {
+            g.fill(circle(32, 32, 19));
+            g.rotate(-0.4, 32, 32);
+            g.setComposite(AlphaComposite.Clear);
+            g.setStroke(new BasicStroke(11f));
+            g.draw(new Arc2D.Double(2, 22, 60, 20, 180, 180, Arc2D.OPEN));
+            g.setComposite(AlphaComposite.SrcOver);
+            g.setStroke(round(4.5f));
+            g.draw(new Ellipse2D.Double(2, 22, 60, 20));
+        });
+        sprite(folder, "snowflake", g -> snowflake(g, 32, 32, 29, 0xFFFFFF, 255));
+        sprite(folder, "icicle", g -> {
+            // Hangs from the top edge, and copies side by side join
+            int[][] drops = {{0, 12, 34}, {12, 24, 18}, {24, 40, 54}, {40, 50, 24}, {50, 64, 40}};
+            for (int[] drop : drops) {
+                Path2D icicle = new Path2D.Double();
+                icicle.moveTo(drop[0], 0);
+                icicle.lineTo(drop[1], 0);
+                icicle.lineTo((drop[0] + drop[1]) / 2.0, drop[2]);
+                icicle.closePath();
+                g.fill(icicle);
+            }
+            g.fillRect(0, 0, 64, 6);
+        });
         sprite(folder, "glow", g -> {
             g.setPaint(new RadialGradientPaint(new Point2D.Double(32, 32), 32f, new float[]{0f, 0.45f, 1f},
                 new Color[]{white(230), white(90), white(0)}));
@@ -763,6 +1081,34 @@ public class MakeTextures {
                     bubble(g, s, c + Math.cos(a) * 478, c + Math.sin(a) * 478, i % 8 == 0 ? 20 : 4 + random.nextDouble() * 8, 150);
                 }
             }
+            case "matcha-neko" -> {
+                for (int i = 0; i < 30; i++) {
+                    double a = Math.PI * 2 * i / 30, r = i % 2 == 0 ? 466 : 490;
+                    AffineTransform before = g.getTransform();
+                    g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r);
+                    g.rotate(a + Math.PI);
+                    paw(g, 0, 0, 34, s.line(), 140);
+                    g.setTransform(before);
+                }
+            }
+            case "galaxy" -> {
+                g.setStroke(new BasicStroke(1.4f));
+                g.setColor(color(s.line(), 100));
+                g.draw(circle(c, c, 490));
+                g.draw(circle(c, c, 440));
+                ringedPlanet(g, s, c + 490 * Math.cos(0.6), c + 490 * Math.sin(0.6), 14);
+                for (int i = 0; i < 26; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, r = i % 2 == 0 ? 490 : 440;
+                    g.setColor(color(s.light(), 120 + random.nextInt(120)));
+                    g.fill(sparkle(c + Math.cos(a) * r, c + Math.sin(a) * r, 4 + random.nextDouble() * 9));
+                }
+            }
+            case "snowfall" -> {
+                for (int i = 0; i < 36; i++) {
+                    double a = Math.PI * 2 * i / 36;
+                    snowflake(g, c + Math.cos(a) * 478, c + Math.sin(a) * 478, i % 6 == 0 ? 24 : 7 + random.nextDouble() * 6, s.light(), 150);
+                }
+            }
             default -> {
                 g.setStroke(new BasicStroke(2.5f));
                 g.setColor(color(s.line(), 120));
@@ -807,6 +1153,30 @@ public class MakeTextures {
                 }
                 for (int i = 0; i < 18; i++) bubble(g, s, 8 + random.nextInt(size - 16), 8 + random.nextInt(size - 16), 2 + random.nextInt(4), 34);
             }
+            case "matcha-neko" -> {
+                for (int i = 0; i < 6; i++) {
+                    AffineTransform before = g.getTransform();
+                    g.translate(30 + i % 3 * 86 + (i / 3) * 40, 52 + (i / 3) * 128);
+                    g.rotate(random.nextDouble() - 0.5);
+                    paw(g, 0, 0, 24, s.line(), 24);
+                    g.setTransform(before);
+                }
+            }
+            case "galaxy" -> {
+                for (int i = 0; i < 260; i++) {
+                    g.setColor(color(i % 3 == 0 ? s.light() : s.line(), 14 + random.nextInt(46)));
+                    g.fillRect(random.nextInt(size), random.nextInt(size), 1, 1);
+                }
+                for (int i = 0; i < 8; i++) {
+                    g.setColor(color(s.light(), 40));
+                    g.fill(sparkle(12 + random.nextInt(size - 24), 12 + random.nextInt(size - 24), 4 + random.nextInt(5)));
+                }
+            }
+            case "snowfall" -> {
+                for (int i = 0; i < 14; i++) {
+                    snowflake(g, 16 + random.nextInt(size - 32), 16 + random.nextInt(size - 32), 4 + random.nextInt(9), s.light(), 26);
+                }
+            }
             default -> {
                 // Perforated sheet
                 for (int x = 8; x < size; x += 16) {
@@ -838,6 +1208,7 @@ public class MakeTextures {
         float tracking = switch (s.id()) {
             case "sakura" -> 0.10f;
             case "night-teal" -> 0.14f;
+            case "matcha-neko" -> 0.10f;
             default -> 0.22f;
         };
         float points = 176f;
@@ -890,6 +1261,36 @@ public class MakeTextures {
                 g.draw(wave);
                 bubble(g, s, 512 + half + 36, 62, 15, 230);
                 bubble(g, s, 512 + half + 58, 28, 8, 200);
+            }
+            case "matcha-neko" -> {
+                g.fill(new RoundRectangle2D.Double(352, 173, 320, 6, 6, 6));
+                paw(g, 320, 176, 34, s.line(), 235);
+                paw(g, 704, 176, 34, s.line(), 235);
+                leaf(g, 512 + half + 18, 66, 46, 0.7, s.line(), 255);
+                leaf(g, 512 + half + 18, 66, 32, -0.5, s.line(), 220);
+            }
+            case "galaxy" -> {
+                g.setPaint(new LinearGradientPaint(272, 0, 752, 0, new float[]{0f, 0.5f, 1f},
+                    new Color[]{color(s.line(), 0), color(s.line(), 255), color(s.line(), 0)}));
+                g.fillRect(272, 174, 480, 4);
+                g.setColor(color(s.light(), 255));
+                g.fill(sparkle(512, 176, 18));
+                g.fill(sparkle(512 + half + 40, 46, 24));
+                g.fill(sparkle(512 + half + 66, 90, 11));
+                g.fill(sparkle(512 - half - 40, 122, 15));
+            }
+            case "snowfall" -> {
+                g.fillRect(272, 174, 480, 4);
+                for (int x = 288; x < 736; x += 32) {
+                    Path2D drop = new Path2D.Double();
+                    drop.moveTo(x, 177);
+                    drop.lineTo(x + 12, 177);
+                    drop.lineTo(x + 6, 184 + x % 3 * 5);
+                    drop.closePath();
+                    g.fill(drop);
+                }
+                snowflake(g, 512 + half + 44, 60, 28, s.light(), 255);
+                snowflake(g, 512 - half - 40, 116, 18, s.light(), 230);
             }
             default -> {
                 for (int x = 272; x < 752; x += 32) g.fillRect(x, 172, 24, 7);

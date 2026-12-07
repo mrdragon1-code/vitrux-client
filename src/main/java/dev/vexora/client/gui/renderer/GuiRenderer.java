@@ -50,6 +50,7 @@ public class GuiRenderer {
     public static GuiTexture PETAL;
     // Ornaments of the styles
     public static GuiTexture FLOWER, HEART, BOW, EAR, SPRIG, DIAMOND, SEAL, FLOURISH, WAVE, BUBBLE, GLOW;
+    public static GuiTexture PAW, LEAF, STAR, PLANET, SNOWFLAKE, ICICLE;
 
     public GuiTheme theme;
     /** The frame time as animations see it, in seconds. */
@@ -110,6 +111,12 @@ public class GuiRenderer {
         WAVE = addTexture(VexoraClient.identifier("textures/icons/gui/wave.png"));
         BUBBLE = addTexture(VexoraClient.identifier("textures/icons/gui/bubble.png"));
         GLOW = addTexture(VexoraClient.identifier("textures/icons/gui/glow.png"));
+        PAW = addTexture(VexoraClient.identifier("textures/icons/gui/paw.png"));
+        LEAF = addTexture(VexoraClient.identifier("textures/icons/gui/leaf.png"));
+        STAR = addTexture(VexoraClient.identifier("textures/icons/gui/star.png"));
+        PLANET = addTexture(VexoraClient.identifier("textures/icons/gui/planet.png"));
+        SNOWFLAKE = addTexture(VexoraClient.identifier("textures/icons/gui/snowflake.png"));
+        ICICLE = addTexture(VexoraClient.identifier("textures/icons/gui/icicle.png"));
 
         TEXTURE = TEXTURE_PACKER.pack();
     }

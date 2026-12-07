@@ -16,7 +16,13 @@ public enum VexoraSkin {
     /** Night Teal: a night aquarium, all pills and slow water. */
     Aquarium(1.5, 0.85, false, "Comfortaa", "Comfortaa"),
     /** Slate Red: a tidy workshop with cut corners that snaps into place. */
-    Workshop(0.5, 1.7, true, "Rajdhani Medium", "JetBrains Mono");
+    Workshop(0.5, 1.7, true, "Rajdhani Medium", "JetBrains Mono"),
+    /** Matcha Neko: a cat café, plump and playful. */
+    Neko(1.35, 1.15, false, null, "Fredoka"),
+    /** Galaxy: a night of stargazing, drifting. */
+    Cosmos(1, 0.9, false, null, "Rajdhani Medium"),
+    /** Snowfall: a winter night, calm and crisp. */
+    Frost(0.75, 0.75, false, null, "EBGaramond");
 
     /** Multipliers of the corner radius and of the animation speed the player chose. */
     public final double radius, speed;
