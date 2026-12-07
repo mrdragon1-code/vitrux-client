@@ -119,7 +119,7 @@ public class AutoFarm extends Module {
 
                 Vec3 top = Vec3.atBottomCenterOf(pos);
                 BlockUtils.interact(new BlockHitResult(top, Direction.UP, pos.below(), false), seed.getHand(), true);
-                InvUtils.swapBack();
+                if (!seed.isOffhand()) InvUtils.swapBack();
             });
             return true;
         }

@@ -558,20 +558,17 @@ public class VexoraGuiTheme extends GuiTheme {
 
     @Override
     public TextRenderer textRenderer() {
-        return styled(skin().font, TextRenderer.get());
+        return TextRenderer.get();
     }
 
     @Override
     public TextRenderer titleTextRenderer() {
-        return styled(skin().titleFont, textRenderer());
-    }
+        // The face of the style, unless the player plays with the game's font or picked one of their own
+        TextRenderer text = textRenderer();
+        if (text != Fonts.RENDERER || !Fonts.usingDefault()) return text;
 
-    /** The face of the style, unless the player plays with the game's font or picked one of their own. */
-    private TextRenderer styled(String face, TextRenderer other) {
-        if (face == null || TextRenderer.get() != Fonts.RENDERER || !Fonts.usingDefault()) return other;
-
-        TextRenderer styled = Fonts.builtinRenderer(face);
-        return styled != null ? styled : other;
+        TextRenderer styled = Fonts.builtinRenderer(skin().titleFont);
+        return styled != null ? styled : text;
     }
 
     @Override

@@ -43,6 +43,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
@@ -107,11 +108,18 @@ public class ChestTracker extends Module {
 
     @Override
     public void onActivate() {
+        clicked = null;
+        containerId = -1;
+        filledContainer = -1;
+        load();
+    }
+
+    private void load() {
         awaitWrite();
         entries.clear();
-        clicked = null;
-        open = null;
-        containerId = -1;
+        file = null;
+        if (!Utils.canUpdate()) return;
+
         file = Path.of(VexoraClient.FOLDER.getPath(), "chests", Utils.getFileWorldName() + ".json");
 
         if (!Files.exists(file)) return;
@@ -137,9 +145,17 @@ public class ChestTracker extends Module {
 
     @EventHandler
     private void onInteractBlock(InteractBlockEvent event) {
+        // Sneaking with something in hand places or uses it instead of opening the block
+        if (mc.player.isSecondaryUseActive() && !(mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty())) return;
+
         BlockPos pos = event.result.getBlockPos();
-        clicked = mc.level.getBlockEntity(pos) instanceof Container ? pos.immutable() : null;
-        clickAge = 0;
+        BlockEntity entity = mc.level.getBlockEntity(pos);
+        if (entity instanceof Container) {
+            clicked = pos.immutable();
+            clickAge = 0;
+        }
+        // Another block with a window of its own, like an ender chest. Placing on a plain block changes nothing
+        else if (entity != null) clicked = null;
     }
 
     @EventHandler
@@ -162,10 +178,12 @@ public class ChestTracker extends Module {
             if (open != null) save();
             open = null;
             containerId = -1;
+            filledContainer = -1;
             return;
         }
 
         if (menu.containerId != containerId) {
+            if (open != null) save();
             containerId = menu.containerId;
             open = isStorage(menu) ? clicked : null;
             clicked = null;
@@ -238,6 +256,9 @@ public class ChestTracker extends Module {
 
     @Override
     public WWidget getWidget(GuiTheme theme) {
+        // While off, the list in memory may be empty or of the world played before
+        if (!isActive()) load();
+
         WVerticalList list = theme.verticalList();
 
         WTextBox search = list.add(theme.textBox("", "Search an item")).expandX().widget();

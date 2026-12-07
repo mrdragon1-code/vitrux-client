@@ -60,7 +60,6 @@ public final class VexoraDecor {
             }
             case Cosmos -> {
                 renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, radius + line, Renderer2D.ALL, line, tint(accent, 0.45));
-                sprite(renderer, GuiRenderer.STAR, x + width - theme.scale(2), y + theme.scale(2), theme.scale(12), tint(theme.textColor.get(), 1));
                 sprite(renderer, GuiRenderer.STAR, x + theme.scale(2), y + height - theme.scale(2), theme.scale(9), tint(accent, 1));
             }
             case Frost -> {
@@ -75,7 +74,6 @@ public final class VexoraDecor {
             }
             case Aquarium -> {
                 renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, radius + line, Renderer2D.ALL, line, tint(accent, 0.55));
-                renderer.roundedBorder(x - line * 3, y - line * 3, width + line * 6, height + line * 6, radius + line * 3, Renderer2D.ALL, line * 2, tint(accent, 0.16));
             }
             default -> {
             }
@@ -99,36 +97,25 @@ public final class VexoraDecor {
                 underline(renderer, theme, x, y, width, height, open);
                 // The bow takes the place of the category icon, so it stays away when those are on
                 if (!theme.categoryIcons() && side > theme.scale(28)) sprite(renderer, GuiRenderer.BOW, x + theme.scale(18), y + height / 2, theme.scale(16), tint(accent, 1));
-                if (side > theme.scale(48)) sprite(renderer, GuiRenderer.SPRIG, x + width - theme.scale(36), y + height / 2, theme.scale(22), tint(accent, 0.7));
+                if (theme.categoryIcons() && side > theme.scale(48)) sprite(renderer, GuiRenderer.SPRIG, x + width - theme.scale(36), y + height / 2, theme.scale(22), tint(accent, 0.7));
             }
             case Neko -> {
                 underline(renderer, theme, x, y, width, height, open);
                 if (!theme.categoryIcons() && side > theme.scale(28)) sprite(renderer, GuiRenderer.PAW, x + theme.scale(18), y + height / 2, theme.scale(16), tint(accent, 1));
-                if (side > theme.scale(48)) sprite(renderer, GuiRenderer.LEAF, x + width - theme.scale(36), y + height / 2, theme.scale(18), tint(accent, 0.8));
+                if (theme.categoryIcons() && side > theme.scale(48)) sprite(renderer, GuiRenderer.LEAF, x + width - theme.scale(36), y + height / 2, theme.scale(18), tint(accent, 0.8));
             }
             case Cosmos -> {
                 underline(renderer, theme, x, y, width, height, open);
                 if (!theme.categoryIcons() && side > theme.scale(28)) sprite(renderer, GuiRenderer.PLANET, x + theme.scale(18), y + height / 2, theme.scale(18), tint(accent, 1));
-                if (side > theme.scale(48)) {
-                    sprite(renderer, GuiRenderer.STAR, x + width - theme.scale(34), y + height * 0.35, theme.scale(10), tint(theme.textColor.get(), 0.9));
-                    sprite(renderer, GuiRenderer.STAR, x + width - theme.scale(44), y + height * 0.68, theme.scale(7), tint(accent, 0.9));
-                }
+                if (theme.categoryIcons() && side > theme.scale(48)) sprite(renderer, GuiRenderer.STAR, x + width - theme.scale(34), y + height / 2, theme.scale(10), tint(accent, 0.9));
             }
             case Frost -> {
                 underline(renderer, theme, x, y, width, height, open);
-                if (side > theme.scale(28)) {
-                    sprite(renderer, GuiRenderer.SNOWFLAKE, x + side - theme.scale(12), y + height / 2, theme.scale(11), tint(accent, 1));
-                    sprite(renderer, GuiRenderer.SNOWFLAKE, x + width - side + theme.scale(12), y + height / 2, theme.scale(11), tint(accent, 1));
-                }
+                if (side > theme.scale(28)) sprite(renderer, GuiRenderer.SNOWFLAKE, x + side - theme.scale(12), y + height / 2, theme.scale(11), tint(accent, 1));
             }
             case Kintsugi -> {
                 renderer.quad(x, y + height - line, width, line, accent);
                 renderer.quad(x + theme.scale(8), y + height - line * 4, width - theme.scale(16), line, tint(accent, 0.45));
-
-                if (side > theme.scale(28)) {
-                    sprite(renderer, GuiRenderer.DIAMOND, x + side - theme.scale(10), y + height / 2, theme.scale(8), tint(accent, 1));
-                    sprite(renderer, GuiRenderer.DIAMOND, x + width - side + theme.scale(10), y + height / 2, theme.scale(8), tint(accent, 1));
-                }
             }
             case Aquarium -> {
                 // Whole waves only, centred, between the round corners
@@ -164,10 +151,7 @@ public final class VexoraDecor {
             case Neko -> sprite(renderer, GuiRenderer.PAW, centerX, centerY, theme.scale(9) * on, tint(accent, on));
             case Cosmos -> sprite(renderer, GuiRenderer.STAR, centerX, centerY, theme.scale(10) * on, tint(accent, on));
             case Frost -> sprite(renderer, GuiRenderer.SNOWFLAKE, centerX, centerY, theme.scale(10) * on, tint(accent, on));
-            case Aquarium -> {
-                sprite(renderer, GuiRenderer.GLOW, centerX, centerY, theme.scale(16), tint(accent, on * 0.8));
-                sprite(renderer, GuiRenderer.CIRCLE, centerX, centerY, theme.scale(5) * on, tint(accent, on));
-            }
+            case Aquarium -> sprite(renderer, GuiRenderer.CIRCLE, centerX, centerY, theme.scale(6) * on, tint(accent, on));
             case Workshop -> renderer.quad(x, y + theme.scale(3), theme.scale(3), (height - theme.scale(6)) * on, tint(accent, on));
             default -> {
             }
@@ -202,12 +186,8 @@ public final class VexoraDecor {
                 double flake = size + theme.scale(3);
                 renderer.rotatedQuad(centerX - flake / 2, centerY - flake / 2, flake, flake, on * 60, GuiRenderer.SNOWFLAKE, face);
             }
-            case Aquarium -> {
-                if (on > 0) sprite(renderer, GuiRenderer.GLOW, centerX, centerY, size * 2, tint(theme.textColor.get(), on * 0.55));
-                renderer.roundedQuad(x, y, length, size, switchRadius(theme, size), Renderer2D.ALL, face);
-            }
             case Workshop -> renderer.roundedQuad(x, y, length, size, switchRadius(theme, size) / 2, Renderer2D.ALL, face);
-            case Plain -> renderer.roundedQuad(x, y, length, size, switchRadius(theme, size), Renderer2D.ALL, face);
+            case Plain, Aquarium -> renderer.roundedQuad(x, y, length, size, switchRadius(theme, size), Renderer2D.ALL, face);
         }
     }
 
@@ -219,10 +199,7 @@ public final class VexoraDecor {
             case Neko -> sprite(renderer, GuiRenderer.PAW, centerX, centerY, size * 1.35, color);
             case Cosmos -> sprite(renderer, GuiRenderer.STAR, centerX, centerY, size * 1.6, color);
             case Frost -> sprite(renderer, GuiRenderer.SNOWFLAKE, centerX, centerY, size * 1.45, color);
-            case Aquarium -> {
-                sprite(renderer, GuiRenderer.GLOW, centerX, centerY, size * 2, tint(color, 0.6));
-                sprite(renderer, GuiRenderer.CIRCLE, centerX, centerY, size, color);
-            }
+            case Aquarium -> sprite(renderer, GuiRenderer.CIRCLE, centerX, centerY, size, color);
             default -> renderer.roundedQuad(centerX - size / 2, centerY - size / 2, size, size, theme.controlRadius() / 2, Renderer2D.ALL, color);
         }
     }

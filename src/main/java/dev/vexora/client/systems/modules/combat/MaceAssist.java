@@ -86,7 +86,10 @@ public class MaceAssist extends Module {
         }
 
         FindItemResult mace = InvUtils.findInHotbar(Items.MACE);
-        if (!mace.isHotbar()) return;
+        if (!mace.isHotbar()) {
+            putBack();
+            return;
+        }
 
         // Drawn one tick and struck the next at the earliest: the server has to see the mace in hand first
         if (mc.player.getInventory().getSelectedSlot() != mace.slot()) {

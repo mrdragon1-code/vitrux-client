@@ -37,7 +37,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public abstract class GuiTheme implements ISerializable<GuiTheme> {
-    public static final double TITLE_TEXT_SCALE = 1.25;
+    public static final double TITLE_TEXT_SCALE = 1.4;
 
     public final String name;
     public final Settings settings = new Settings();

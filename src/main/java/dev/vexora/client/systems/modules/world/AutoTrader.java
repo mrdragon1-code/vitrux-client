@@ -134,7 +134,8 @@ public class AutoTrader extends Module {
     }
 
     private boolean wanted(MerchantOffer offer) {
-        return !offer.isOutOfStock() && (buy.get().contains(offer.getResult().getItem()) || sell.get().contains(offer.getCostA().getItem()));
+        return !offer.isOutOfStock() && (buy.get().contains(offer.getResult().getItem())
+            || sell.get().contains(offer.getCostA().getItem()) || sell.get().contains(offer.getCostB().getItem()));
     }
 
     private boolean affordable(MerchantMenu menu, MerchantOffer offer) {
