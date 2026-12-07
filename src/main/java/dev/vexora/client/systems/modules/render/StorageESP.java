@@ -20,6 +20,7 @@ import dev.vexora.client.systems.modules.Categories;
 import dev.vexora.client.systems.modules.Module;
 import dev.vexora.client.utils.Utils;
 import dev.vexora.client.utils.player.PlayerUtils;
+import dev.vexora.client.utils.render.NametagUtils;
 import dev.vexora.client.utils.render.MeshBuilderVertexConsumerProvider;
 import dev.vexora.client.utils.render.RenderUtils;
 import dev.vexora.client.utils.render.SimpleBlockRenderer;
@@ -284,12 +285,15 @@ public class StorageESP extends Module {
                     event.renderer.line(RenderUtils.center.x, RenderUtils.center.y, RenderUtils.center.z, blockEntity.getBlockPos().getX() + 0.5, blockEntity.getBlockPos().getY() + 0.5, blockEntity.getBlockPos().getZ() + 0.5, lineColor);
                 }
 
-                if (mode.get() == Mode.Box) {
-                    renderBox(event, blockEntity);
-                }
+                // Tracers point at what is off screen, boxes and outlines out there would not be seen
+                if (NametagUtils.inView(blockEntity.getBlockPos().getX() + 0.5, blockEntity.getBlockPos().getY() + 0.5, blockEntity.getBlockPos().getZ() + 0.5, 2)) {
+                    if (mode.get() == Mode.Box) {
+                        renderBox(event, blockEntity);
+                    }
 
-                if (mode.get() == Mode.Shader) {
-                    renderShader(event, blockEntity);
+                    if (mode.get() == Mode.Shader) {
+                        renderShader(event, blockEntity);
+                    }
                 }
 
                 lineColor.a = prevLineA;

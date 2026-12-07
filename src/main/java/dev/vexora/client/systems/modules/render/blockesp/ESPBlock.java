@@ -5,6 +5,7 @@
 
 package dev.vexora.client.systems.modules.render.blockesp;
 
+import dev.vexora.client.utils.render.NametagUtils;
 import dev.vexora.client.events.render.Render3DEvent;
 import dev.vexora.client.renderer.ShapeMode;
 import dev.vexora.client.systems.modules.Modules;
@@ -168,6 +169,8 @@ public class ESPBlock {
     }
 
     public void render(Render3DEvent event) {
+        if (!NametagUtils.inView(x + 0.5, y + 0.5, z + 0.5, 1.5f)) return;
+
         double x1 = x;
         double y1 = y;
         double z1 = z;

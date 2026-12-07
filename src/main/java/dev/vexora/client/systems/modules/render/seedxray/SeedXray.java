@@ -27,6 +27,7 @@ import dev.vexora.client.systems.modules.Module;
 import dev.vexora.client.utils.Utils;
 import dev.vexora.client.utils.player.ChatUtils;
 import dev.vexora.client.utils.player.PlayerUtils;
+import dev.vexora.client.utils.render.NametagUtils;
 import dev.vexora.client.utils.render.RenderUtils;
 import dev.vexora.client.utils.render.color.Color;
 import dev.vexora.client.utils.render.color.SettingColor;
@@ -1224,7 +1225,9 @@ public class SeedXray extends Module {
             double y = mark.pos().getY() + 0.5;
             double z = mark.pos().getZ() + 0.5;
 
-            event.renderer.box(x - half, y - half, z - half, x + half, y + half, z + half, colors[0], colors[1], mode, 0);
+            if (NametagUtils.inView(x, y, z, 1)) {
+                event.renderer.box(x - half, y - half, z - half, x + half, y + half, z + half, colors[0], colors[1], mode, 0);
+            }
 
             if (drawTracers || tracerFlags.getOrDefault(mark.category(), false)) {
                 event.renderer.line(RenderUtils.center.x, RenderUtils.center.y, RenderUtils.center.z, x, y, z, colors[1]);

@@ -59,6 +59,8 @@ public class GuiRenderer {
     // Opacity of what is being drawn: that of the groups it is part of, times its own
     private double groupAlpha = 1, alpha = 1;
 
+    /** Under the pattern: the backgrounds of the patterned panels. */
+    private final Renderer2D rBack = new Renderer2D(false);
     private final Renderer2D r = new Renderer2D(false);
     private final Renderer2D rTex = new Renderer2D(true);
     private final Renderer2D rPattern = new Renderer2D(true);
@@ -122,6 +124,7 @@ public class GuiRenderer {
     }
 
     public void beginRender() {
+        rBack.begin();
         r.begin();
         rPattern.begin();
         rTex.begin();
@@ -134,13 +137,15 @@ public class GuiRenderer {
     public void endRender(Scissor scissor) {
         if (scissor != null) scissor.push();
 
+        rBack.end();
         r.end();
         rPattern.end();
         rTex.end();
 
-        r.render();
+        rBack.render();
         Texture pattern = VexoraStyle.current().panelTexture();
         rPattern.render("u_Texture", pattern.getTextureView(), pattern.getSampler());
+        r.render();
         rTex.render("u_Texture", TEXTURE.getTextureView(), TEXTURE.getSampler());
 
         // Normal text
@@ -164,14 +169,12 @@ public class GuiRenderer {
     }
 
     /**
-     * The body of a window: its background and over it the pattern of the current style, repeating at its own size. It is
-     * a layer of its own, so nothing drawn before shows through the pattern and all that follows lies on top of it.
+     * The body of a window: its background and over it the pattern of the current style, repeating at its own size. Both
+     * lie under everything else of the layer, so call it at the start of one.
      */
     public void patternedPanel(double x, double y, double width, double height, double radius, int corners, Color background) {
-        newLayer();
-        roundedQuad(x, y, width, height, radius, corners, background);
+        rBack.roundedQuad(x, y, width, height, radius, corners, background, background);
         rPattern.roundedTexQuad(x, y, width, height, radius, corners, theme.scale(256), WHITE);
-        newLayer();
     }
 
     /** Draws what is queued, so that all that follows lies on top of it, texts included. */
@@ -279,6 +282,7 @@ public class GuiRenderer {
     }
 
     private void applyAlpha(double a) {
+        rBack.setAlpha(a);
         r.setAlpha(a);
         rPattern.setAlpha(a);
         rTex.setAlpha(a);

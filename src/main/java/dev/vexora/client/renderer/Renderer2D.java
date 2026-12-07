@@ -23,6 +23,29 @@ public class Renderer2D {
     private static final int MIN_SEGMENTS = 3, MAX_SEGMENTS = 12;
     private static final int MAX_POINTS = 4 * (MAX_SEGMENTS + 1);
 
+    /**
+     * For each number of segments, the outward directions of the points around a shape, from the top left corner
+     * downwards, as x and y pairs. Worked out once: every rounded shape of every frame needs them.
+     */
+    private static final double[][] DIRECTIONS = new double[MAX_SEGMENTS + 1][];
+
+    static {
+        for (int segments = MIN_SEGMENTS; segments <= MAX_SEGMENTS; segments++) {
+            double[] directions = new double[4 * (segments + 1) * 2];
+            double[] from = {0, 270, 180, 90}; // 0 points up and 90 to the right
+
+            for (int corner = 0, i = 0; corner < 4; corner++) {
+                for (int step = 0; step <= segments; step++) {
+                    double angle = Math.toRadians(from[corner] - 90.0 * step / segments);
+                    directions[i++] = Math.sin(angle);
+                    directions[i++] = -Math.cos(angle);
+                }
+            }
+
+            DIRECTIONS[segments] = directions;
+        }
+    }
+
     private final Outline outer = new Outline(), inner = new Outline();
     private final int[] bandFrom = new int[MAX_POINTS], bandTo = new int[MAX_POINTS];
     private final Color blend = new Color();
@@ -277,19 +300,18 @@ public class Renderer2D {
         void set(double x, double y, double width, double height, double radius, int corners, int segments) {
             count = 0;
 
-            corner(x, y, 1, 1, (corners & TOP_LEFT) != 0, radius, 0, segments);
-            corner(x, y + height, 1, -1, (corners & BOTTOM_LEFT) != 0, radius, 270, segments);
-            corner(x + width, y + height, -1, -1, (corners & BOTTOM_RIGHT) != 0, radius, 180, segments);
-            corner(x + width, y, -1, 1, (corners & TOP_RIGHT) != 0, radius, 90, segments);
+            double[] directions = DIRECTIONS[segments];
+            corner(x, y, 1, 1, (corners & TOP_LEFT) != 0, radius, directions, segments);
+            corner(x, y + height, 1, -1, (corners & BOTTOM_LEFT) != 0, radius, directions, segments);
+            corner(x + width, y + height, -1, -1, (corners & BOTTOM_RIGHT) != 0, radius, directions, segments);
+            corner(x + width, y, -1, 1, (corners & TOP_RIGHT) != 0, radius, directions, segments);
         }
 
-        /** @param from angle of the first point of the arc, in degrees with 0 pointing up and 90 to the right */
-        private void corner(double x, double y, int sx, int sy, boolean round, double radius, double from, int segments) {
+        private void corner(double x, double y, int sx, int sy, boolean round, double radius, double[] directions, int segments) {
             double r = round ? radius : 0;
 
             for (int i = 0; i <= segments; i++) {
-                double angle = Math.toRadians(from - 90.0 * i / segments);
-                double dx = Math.sin(angle), dy = -Math.cos(angle);
+                double dx = directions[count * 2], dy = directions[count * 2 + 1];
 
                 if (r > 0) {
                     px[count] = x + sx * r + dx * r;

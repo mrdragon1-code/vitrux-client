@@ -18,6 +18,7 @@ import dev.vexora.client.settings.*;
 import dev.vexora.client.systems.modules.Categories;
 import dev.vexora.client.systems.modules.Module;
 import dev.vexora.client.systems.modules.Modules;
+import dev.vexora.client.utils.render.NametagUtils;
 import dev.vexora.client.utils.render.color.Color;
 import dev.vexora.client.utils.render.color.SettingColor;
 import dev.vexora.client.utils.world.BlockUtils;
@@ -132,7 +133,11 @@ public class Xray extends Module {
         hiddenSide.set(hiddenLine);
         hiddenSide.a = hiddenContainerFill.get();
 
-        HiddenContainers.forEach(mc.level, pos -> event.renderer.box(pos, hiddenSide, hiddenLine, ShapeMode.Both, 0));
+        HiddenContainers.forEach(mc.level, pos -> {
+            if (NametagUtils.inView(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1)) {
+                event.renderer.box(pos, hiddenSide, hiddenLine, ShapeMode.Both, 0);
+            }
+        });
     }
 
     @Override

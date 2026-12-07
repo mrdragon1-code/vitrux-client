@@ -25,6 +25,9 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
     // Size of the switch, its knob, the room between it and the name, and how far the knob draws out, before scaling
     private static final double SWITCH_WIDTH = 28, SWITCH_HEIGHT = 16, KNOB = 12, GAP = 8, STRETCH = 4;
 
+    // Shapes copy their colour as they are queued, so one of each is enough for all the rows
+    private static final Color ROW = new Color(), EDGE = new Color(), TRACK = new Color(), FACE = new Color(), DARK = new Color();
+
     private final Module module;
     private final String title;
 
@@ -73,9 +76,9 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
 
         double lit = Math.max(hover(renderer, this, mouseOver), switched);
         if (lit > 0) {
-            Color row = new Color(theme.moduleBackground.get());
-            row.a = (int) (row.a * lit);
-            renderer.roundedQuad(x + pad, y + theme.scale(1), width - pad * 2, height - theme.scale(2), theme.controlRadius(), Renderer2D.ALL, row);
+            ROW.set(theme.moduleBackground.get());
+            ROW.a = (int) (ROW.a * lit);
+            renderer.roundedQuad(x + pad, y + theme.scale(1), width - pad * 2, height - theme.scale(2), theme.controlRadius(), Renderer2D.ALL, ROW);
         }
 
         double switchWidth = theme.scale(SWITCH_WIDTH);
@@ -102,9 +105,9 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
         boolean round = theme.cornerRadius() > 0;
         double radius = round ? height / 2 : 0;
 
-        Color edge = Animation.mix(theme.outlineColor.get(false, true, true), theme.accentColor.get(), switched);
-        renderer.roundedQuad(x, y, width, height, radius, Renderer2D.ALL, Animation.mix(theme.sliderRight.get(), theme.accentColor.get(), switched));
-        renderer.roundedBorder(x, y, width, height, radius, Renderer2D.ALL, theme.scale(1), edge);
+        Animation.mix(EDGE, theme.outlineColor.get(false, true, true), theme.accentColor.get(), switched);
+        renderer.roundedQuad(x, y, width, height, radius, Renderer2D.ALL, Animation.mix(TRACK, theme.sliderRight.get(), theme.accentColor.get(), switched));
+        renderer.roundedBorder(x, y, width, height, radius, Renderer2D.ALL, theme.scale(1), EDGE);
 
         double knob = Math.min(theme.scale(KNOB), height - theme.scale(2));
         double margin = (height - knob) / 2;
@@ -112,8 +115,8 @@ public class WVexoraModule extends WPressable implements VexoraWidget {
         double length = knob + theme.scale(STRETCH) * 4 * switched * (1 - switched);
         double knobX = x + margin + (width - margin * 2 - length) * switched;
 
-        Color dark = new Color(theme.backgroundColor.get());
-        dark.a = 255;
-        renderer.roundedQuad(knobX, y + margin, length, knob, round ? knob / 2 : 0, Renderer2D.ALL, Animation.mix(theme.textSecondaryColor.get(), dark, switched));
+        DARK.set(theme.backgroundColor.get());
+        DARK.a = 255;
+        renderer.roundedQuad(knobX, y + margin, length, knob, round ? knob / 2 : 0, Renderer2D.ALL, Animation.mix(FACE, theme.textSecondaryColor.get(), DARK, switched));
     }
 }

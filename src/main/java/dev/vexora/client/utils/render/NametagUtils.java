@@ -23,6 +23,9 @@ public class NametagUtils {
     private static final Vector3d cameraNegated = new Vector3d();
     private static final Matrix4f model = new Matrix4f();
     private static final Matrix4f projection = new Matrix4f();
+    private static final Vector4f relative = new Vector4f();
+    /** How far to the side and up the screen reaches at a depth of one block, with some room for view bobbing. */
+    private static float halfWidth, halfHeight;
     private static double windowScale;
 
     public static double scale;
@@ -39,6 +42,20 @@ public class NametagUtils {
         cameraNegated.negate();
 
         windowScale = mc.getWindow().calculateScale(1, false);
+        halfWidth = 1.2f / java.lang.Math.abs(projection.m00());
+        halfHeight = 1.2f / java.lang.Math.abs(projection.m11());
+    }
+
+    /**
+     * Whether something of this size around this point of the world can be on screen, to leave out drawing what cannot.
+     * Errs on the side of drawing. Valid while the world is being rendered.
+     */
+    public static boolean inView(double x, double y, double z, float radius) {
+        relative.set((float) (x - camera.x), (float) (y - camera.y), (float) (z - camera.z), 1).mul(model);
+        float depth = -relative.z;
+        return depth >= -radius
+            && java.lang.Math.abs(relative.x) <= depth * halfWidth + radius * (1 + halfWidth)
+            && java.lang.Math.abs(relative.y) <= depth * halfHeight + radius * (1 + halfHeight);
     }
 
     public static boolean to2D(Vector3d pos, double scale) {

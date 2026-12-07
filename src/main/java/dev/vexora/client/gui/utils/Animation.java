@@ -35,13 +35,17 @@ public final class Animation {
 
     /** A new colour part of the way from one to another. */
     public static Color mix(Color from, Color to, double t) {
+        return mix(new Color(), from, to, t);
+    }
+
+    /** The same into a colour of the caller's, for what is drawn at every frame. */
+    public static Color mix(Color into, Color from, Color to, double t) {
         double f = Math.max(0, Math.min(1, t));
 
-        return new Color(
-            (int) (from.r + (to.r - from.r) * f),
-            (int) (from.g + (to.g - from.g) * f),
-            (int) (from.b + (to.b - from.b) * f),
-            (int) (from.a + (to.a - from.a) * f)
-        );
+        into.r = (int) (from.r + (to.r - from.r) * f);
+        into.g = (int) (from.g + (to.g - from.g) * f);
+        into.b = (int) (from.b + (to.b - from.b) * f);
+        into.a = (int) (from.a + (to.a - from.a) * f);
+        return into;
     }
 }
