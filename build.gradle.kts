@@ -99,6 +99,10 @@ dependencies {
     jij("maven.modrinth:immediatelyfast:3MP9UR23") { isTransitive = false } // 1.17.1+26.3
     jij("maven.modrinth:moreculling:loquqFkT") { isTransitive = false } // 1.9.2
     jij("maven.modrinth:cloth-config:x10ElkQ0") { isTransitive = false } // 26.3.161, needed by More Culling
+    // ViaFabricPlus (GPL-3.0): joins servers of other versions; brings its Fabric API modules and Via libraries inside
+    jij("com.viaversion:viafabricplus:5.1.4") { isTransitive = false }
+    compileOnly("com.viaversion:viafabricplus-api:5.1.4") { isTransitive = false }
+    compileOnly("com.viaversion:viaversion-api:5.12.3") { isTransitive = false }
 
     // Libraries (JAR-in-JAR)
     jij(libs.orbit)

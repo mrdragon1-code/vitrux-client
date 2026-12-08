@@ -25,6 +25,7 @@ import dev.vitrux.client.systems.modules.misc.ServerSpoof;
 import dev.vitrux.client.utils.PostInit;
 import dev.vitrux.client.utils.PreInit;
 import dev.vitrux.client.utils.ReflectInit;
+import dev.vitrux.client.utils.RemoteOreCheck;
 import dev.vitrux.client.utils.Utils;
 import dev.vitrux.client.utils.VitruxSelfTest;
 import dev.vitrux.client.utils.perf.VitruxBenchmark;
@@ -149,6 +150,7 @@ public class VitruxClient implements ClientModInitializer {
 
         // Automatic checks, only with -Dvitrux.selftest=true
         VitruxSelfTest.installIfRequested();
+        RemoteOreCheck.installIfRequested();
         VitruxBenchmark.installIfRequested();
 
         // Save on shutdown

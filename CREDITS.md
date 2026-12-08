@@ -19,6 +19,9 @@ Vitrux Client is a modified version of [Meteor Client](https://github.com/Meteor
 | [Cloth Config](https://github.com/shedaniel/ClothConfig) | shedaniel | LGPL-3.0 |
 | [cloth-basic-math](https://github.com/shedaniel/cloth-basic-math) (inside Cloth Config) | shedaniel | Unlicense |
 | [fabric-permissions-api](https://github.com/lucko/fabric-permissions-api) (inside spark) | lucko and contributors | MIT |
+| [ViaFabricPlus](https://github.com/ViaVersion/ViaFabricPlus) | Florian Reuth (EnZaXD), RK_01 and contributors | GPL-3.0 |
+| [ViaVersion](https://github.com/ViaVersion/ViaVersion), [ViaBackwards](https://github.com/ViaVersion/ViaBackwards), [ViaAprilFools](https://github.com/ViaVersion/ViaAprilFools), [ViaLegacy](https://github.com/ViaVersion/ViaLegacy) (inside ViaFabricPlus) | ViaVersion team | GPL-3.0 |
+| classic4j, Reflect, SeedFinding libraries (inside ViaFabricPlus) | their authors | Apache-2.0, MIT; texts inside the ViaFabricPlus jar |
 | [Fabric API](https://github.com/FabricMC/fabric) modules | FabricMC | Apache-2.0 |
 | [Orbit](https://github.com/MeteorDevelopment/orbit), [Starscript](https://github.com/MeteorDevelopment/starscript) | Meteor Development | MIT |
 | [MinecraftAuth](https://github.com/RaphiMC/MinecraftAuth) | RaphiMC | LGPL-3.0 |

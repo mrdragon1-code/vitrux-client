@@ -29,6 +29,13 @@ The jar brings these with it, so there is nothing else to install for them. If a
 | [More Culling](https://modrinth.com/mod/moreculling) | leaves out faces that cannot be seen, such as inside leaves (brings [Cloth Config](https://modrinth.com/mod/cloth-config) along) |
 | [FerriteCore](https://modrinth.com/mod/ferrite-core) | lower memory use |
 | [spark](https://modrinth.com/mod/spark) | profiler, to see where time goes (`/spark`) |
+| [ViaFabricPlus](https://modrinth.com/mod/viafabricplus) | joins servers of other Java versions, such as 1.21.11 (see below) |
+
+## Servers of other versions
+
+Vitrux runs on Minecraft 26.3, and the bundled ViaFabricPlus lets it join servers of older and newer Java versions. In the multiplayer screen, pick the version with the ViaFabricPlus button at the top right, or set one per server in the Add or Edit Server screen. Bedrock servers are not included.
+
+Seed XRay works on 1.21.11 servers too: ores there are placed as in 26.3. On a local 1.21.11 server its predictions matched the real ores at least as well as on 26.3 (diamond, gold, iron, redstone and lapis above 96%, coal and copper lower, as on 26.3). Other versions were not tried.
 
 ## Styles
 

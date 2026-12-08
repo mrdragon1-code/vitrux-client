@@ -30,6 +30,9 @@ More Culling 1.9.2, GPL-3.0-only - source: https://github.com/fxmorin/morecullin
 conditional-mixin 0.6.3, inside More Culling, LGPL-3.0 - source: https://github.com/Fallen-Breath/conditional-mixin/tree/v0.6.3
 Cloth Config 26.3.161, LGPL-3.0 - source: https://github.com/shedaniel/cloth-config/tree/dc5423f3e3
 cloth-basic-math 0.6.1, inside Cloth Config, Unlicense - source: https://github.com/shedaniel/cloth-basic-math/tree/537e25031b
+ViaFabricPlus 5.1.4, GPL-3.0 - source: https://github.com/ViaVersion/ViaFabricPlus/tree/bc7b79ba
+    Brings ViaVersion and ViaBackwards 5.12.3, ViaAprilFools 4.2.4 and ViaLegacy 3.1.1 (GPL-3.0, https://github.com/ViaVersion),
+    classic4j, Reflect, the SeedFinding libraries and Fabric API modules; each licence text is inside the ViaFabricPlus jar.
 MinecraftAuth 5.0.2, LGPL-3.0 (license inside its jar) - source: https://github.com/RaphiMC/MinecraftAuth/tree/v5.0.2
 Fabric API (fabric-api-base, fabric-resource-loader-v1), Apache-2.0 - https://github.com/FabricMC/fabric
 WaybackAuthLib 1.1.0, Apache-2.0 - https://github.com/florianreuth/waybackauthlib
