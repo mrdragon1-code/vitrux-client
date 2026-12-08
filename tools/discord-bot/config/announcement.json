@@ -1,0 +1,28 @@
+{
+  "title": "Vitrux Client",
+  "description": "A Fabric utility client for Minecraft 26.3, built on Meteor Client. Free and open source (GPL-3.0).",
+  "color": "#2bb3a3",
+  "fields": [
+    {
+      "name": "Stable version",
+      "value": "**1.0.5**: the rename from Vexora, structure X-ray, Sodium built in."
+    },
+    {
+      "name": "In development: 1.0.6",
+      "value": "- Low latency mode, a Reflex-like input delay cut for any graphics card\n- Seed X-ray finds long random seeds from desert pyramids and swamp huts\n- Mace Assist: best mace by real damage, late strike for the longest fall, shield break, wind charge launch\n- New HUD: top bar, keybinds, Spotify\n- Discord account link and invite rewards"
+    },
+    {
+      "name": "Download",
+      "value": "https://github.com/mrdragon1-code/vitrux-client/releases\nPut the jar in your `mods` folder with Fabric Loader. Updating from Vexora? Remove the old Vexora jar first."
+    },
+    {
+      "name": "Link your Minecraft account",
+      "value": "1. Use `/link` here with your Minecraft name.\n2. In the game, type `.link CODE` with the code you got, and confirm.\n3. Press **Verify** here within 30 seconds.\nYour password and login never reach the bot: Mojang's own server check proves the account is yours."
+    },
+    {
+      "name": "Invite rewards",
+      "value": "Bring friends with your own invite link. Counted: people still in the server, with accounts older than a week.\n**3 invites**: Supporter, combat presets (`.preset`), the Ember style and the combat stats HUD\n**10 invites**: Booster, Mace Pro settings too\n**25 invites**: Champion\nUse `/invites` for your count and `/reward` for your code, then type `.reward CODE` in the game."
+    }
+  ],
+  "footer": "Vitrux is open source: rewards are a thank-you, not a lock."
+}

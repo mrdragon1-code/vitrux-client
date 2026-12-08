@@ -47,6 +47,9 @@ public class Commands {
         add(new ProfilesCommand());
         add(new ReloadCommand());
         add(new DiscordCommand());
+        add(new LinkCommand());
+        add(new RewardCommand());
+        add(new PresetCommand());
         add(new SeedCommand());
         add(new OresCommand());
         add(new ResetCommand());

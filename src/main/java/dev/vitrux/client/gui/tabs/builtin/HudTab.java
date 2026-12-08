@@ -61,6 +61,8 @@ public class HudTab extends Tab {
             buttons.add(theme.confirmedButton("Clear", "Confirm")).expandX().widget().action = hud::clear;
             buttons.add(theme.confirmedButton("Reset to default elements", "Confirm")).expandX().widget().action = hud::resetToDefaultElements;
 
+            add(theme.button("Add new elements")).expandX().widget().action = hud::addNewElements;
+
             add(theme.horizontalSeparator()).expandX();
 
             WHorizontalList bottom = add(theme.horizontalList()).expandX().widget();

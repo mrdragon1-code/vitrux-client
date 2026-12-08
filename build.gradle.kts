@@ -287,6 +287,40 @@ tasks {
         }
     }
 
+    register<JavaExec>("verifySeedCracker") {
+        group = "verification"
+        description = "Headless check that the long seed cracker finds known seeds from structures placed by the game's own code."
+        dependsOn("testClasses")
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "dev.vitrux.client.systems.modules.render.seedxray.crack.SeedCrackerHarness"
+        javaLauncher = project.extensions.getByType<JavaToolchainService>().launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt()))
+        }
+    }
+
+    register<JavaExec>("verifyMaceMath") {
+        group = "verification"
+        description = "Headless check of the mace damage math against the game's formulas."
+        dependsOn("testClasses")
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "dev.vitrux.client.utils.combat.MaceMathHarness"
+        javaLauncher = project.extensions.getByType<JavaToolchainService>().launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt()))
+        }
+    }
+
+    register<JavaExec>("verifyRewardCode") {
+        group = "verification"
+        description = "Headless check that the client reads the Discord bot's reward codes and link server ids."
+        dependsOn("testClasses")
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "dev.vitrux.client.systems.rewards.RewardCodeHarness"
+        args(file("tools/discord-bot/test/fixtures/reward-vector.json").absolutePath)
+        javaLauncher = project.extensions.getByType<JavaToolchainService>().launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt()))
+        }
+    }
+
     build {
         if (System.getenv("CI")?.toBoolean() == true) {
             dependsOn("javadocJar")

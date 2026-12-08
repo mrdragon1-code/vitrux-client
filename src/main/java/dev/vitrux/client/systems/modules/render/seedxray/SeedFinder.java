@@ -17,8 +17,9 @@ import java.util.regex.Pattern;
  * the seed (the biome zoom seed), which cannot be inverted; it can only be checked against candidates.
  * <p>
  * What this can find: any seed that fits in 32 bits, which covers every seed typed as text (Java hashes text to a 32-bit
- * value) and every short numeric seed. What it cannot find: a random 64-bit seed, which would need about 2^64 hashes.
- * It also finds nothing if the server hides or randomises the hash.
+ * value) and every short numeric seed. A random 64-bit seed would need about 2^64 hashes: the structure-based
+ * {@link dev.vitrux.client.systems.modules.render.seedxray.crack.SeedCracker} finds those. Neither finds anything if the
+ * server hides or randomises the hash.
  */
 public final class SeedFinder {
     private static final int[] K = {
@@ -52,7 +53,8 @@ public final class SeedFinder {
         return hash(seed, new int[64]);
     }
 
-    static long hash(long seed, int[] w) {
+    /** {@link #hash(long)} with a reused work array of 64 ints, for search loops. */
+    public static long hash(long seed, int[] w) {
         // One padded block: 8 message bytes, 0x80, zeros, bit length 64.
         w[0] = Integer.reverseBytes((int) seed);
         w[1] = Integer.reverseBytes((int) (seed >>> 32));
@@ -89,6 +91,14 @@ public final class SeedFinder {
         int h0 = IV0 + a;
         int h1 = IV1 + b;
         return (Integer.reverseBytes(h0) & 0xFFFFFFFFL) | ((long) Integer.reverseBytes(h1) << 32);
+    }
+
+    /**
+     * True when the server sent no real hash. Plugins that hide the seed send 0; a real seed hashes to 0 with a chance of
+     * one in 2^64, so a search against it could only run for nothing.
+     */
+    public static boolean isHidden(long serverHash) {
+        return serverHash == 0;
     }
 
     /** True when the candidate produces exactly the hash the server sent. */
@@ -196,6 +206,11 @@ public final class SeedFinder {
         /** True when every thread has stopped, whether it found the seed, was cancelled or ran out of range. */
         public boolean isFinished() {
             return running.get() <= 0;
+        }
+
+        /** True when every 32-bit seed was checked; false after a thread that stopped early, as on a crash. */
+        public boolean isExhausted() {
+            return checked.get() >= TOTAL;
         }
 
         public double progress() {

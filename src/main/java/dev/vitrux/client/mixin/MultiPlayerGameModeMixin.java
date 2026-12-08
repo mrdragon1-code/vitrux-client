@@ -9,6 +9,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.vitrux.client.VitruxClient;
+import dev.vitrux.client.systems.modules.combat.BowAimbot;
 import dev.vitrux.client.events.entity.DropItemsEvent;
 import dev.vitrux.client.events.entity.player.*;
 import dev.vitrux.client.mixininterface.IMultiPlayerGameMode;
@@ -151,6 +152,11 @@ public abstract class MultiPlayerGameModeMixin implements IMultiPlayerGameMode {
     private void onUseItem(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         InteractItemEvent event = VitruxClient.EVENT_BUS.post(InteractItemEvent.get(hand));
         if (event.toReturn != null) cir.setReturnValue(event.toReturn);
+    }
+
+    @Inject(method = "useItem", at = @At("RETURN"))
+    private void onItemUsed(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        Modules.get().get(BowAimbot.class).turnBack();
     }
 
     @Inject(method = "stopDestroyBlock", at = @At("HEAD"), cancellable = true)

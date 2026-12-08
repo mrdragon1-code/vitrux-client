@@ -84,8 +84,7 @@ public abstract class WTopBar extends WHorizontalList {
 
         @Override
         protected void onPressed(int button) {
-            String problem = DiscordCommand.openInvite();
-            if (problem != null) tooltip = problem;
+            DiscordCommand.openInviteOrTell();
         }
 
         @Override

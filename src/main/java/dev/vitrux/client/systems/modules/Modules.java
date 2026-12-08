@@ -83,6 +83,9 @@ public class Modules extends System<Modules> {
         initRender();
         initWorld();
         initMisc();
+
+        // Last: its default list names modules of other categories, which have to exist by now
+        add(new PvpBoost());
     }
 
     @Override
@@ -594,6 +597,7 @@ public class Modules extends System<Modules> {
         add(new BookBot());
         add(new DiscordPresence());
         add(new InventoryTweaks());
+        add(new LowLatency());
         add(new MessageAura());
         add(new Notebot());
         add(new Notifier());

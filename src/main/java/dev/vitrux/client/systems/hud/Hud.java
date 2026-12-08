@@ -141,6 +141,10 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
         register(KeyboardHud.INFO);
         register(SeedXrayHud.INFO);
         register(LogoHud.INFO);
+        register(TopBarHud.INFO);
+        register(KeybindsHud.INFO);
+        register(SpotifyHud.INFO);
+        register(CombatStatsHud.INFO);
 
         // Default config
         if (isFirstInit) resetToDefaultElements();
@@ -196,23 +200,44 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
         resetToDefaultElements = true;
     }
 
+    /** Gives a HUD saved by an earlier version the elements added since, leaving the others as they are. */
+    public void addNewElements() {
+        int h = (int) Math.ceil(HudRenderer.INSTANCE.textHeight(true));
+
+        addIfMissing(TopBarHud.INFO, 0, 4, XAnchor.Center, YAnchor.Top);
+        addIfMissing(SpotifyHud.INFO, 0, 12 + h * 2, XAnchor.Center, YAnchor.Top);
+        addIfMissing(KeybindsHud.INFO, 4, 0, XAnchor.Left, YAnchor.Center);
+        addIfMissing(KeyboardHud.INFO, -4, -8 - h * 3, XAnchor.Right, YAnchor.Bottom);
+    }
+
+    private void addIfMissing(HudElementInfo<?> info, int x, int y, XAnchor xAnchor, YAnchor yAnchor) {
+        for (HudElement element : elements) {
+            if (element.info == info) return;
+        }
+
+        add(info, x, y, xAnchor, yAnchor);
+    }
+
     private void resetToDefaultElementsImpl() {
         elements.clear();
 
         int h = (int) Math.ceil(HudRenderer.INSTANCE.textHeight(true));
 
+        // Top
+        add(TopBarHud.INFO, 0, 4, XAnchor.Center, YAnchor.Top);
+
         // Top Left
-        add(LogoHud.INFO, 4, 4, XAnchor.Left, YAnchor.Top);
-        add(VitruxTextHud.FPS, 4, 4 + h * 3, XAnchor.Left, YAnchor.Top);
+        add(SpotifyHud.INFO, 4, 4, XAnchor.Left, YAnchor.Top);
         add(VitruxTextHud.TPS, 4, 4 + h * 4, XAnchor.Left, YAnchor.Top);
-        add(VitruxTextHud.PING, 4, 4 + h * 5, XAnchor.Left, YAnchor.Top);
-        add(VitruxTextHud.SPEED, 4, 4 + h * 6, XAnchor.Left, YAnchor.Top);
+        add(VitruxTextHud.SPEED, 4, 4 + h * 5, XAnchor.Left, YAnchor.Top);
+        add(KeybindsHud.INFO, 4, 0, XAnchor.Left, YAnchor.Center);
 
         // Top Right
         add(ActiveModulesHud.INFO, -4, 4, XAnchor.Right, YAnchor.Top);
         add(SeedXrayHud.INFO, 4, 4 + h * 8, XAnchor.Left, YAnchor.Top);
 
         // Bottom Right
+        add(KeyboardHud.INFO, -4, -8 - h * 3, XAnchor.Right, YAnchor.Bottom);
         add(VitruxTextHud.POSITION, -4, -4, XAnchor.Right, YAnchor.Bottom);
         add(VitruxTextHud.OPPOSITE_POSITION, -4, -4 - h, XAnchor.Right, YAnchor.Bottom);
         add(VitruxTextHud.ROTATION, -4, -4 - h * 2, XAnchor.Right, YAnchor.Bottom);

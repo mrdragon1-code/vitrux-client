@@ -1,0 +1,8 @@
+{
+  "thresholds": { "SUPPORTER": 3, "BOOSTER": 10, "CHAMPION": 25 },
+  "minAccountAgeDays": 7,
+  "rewardDays": 30,
+  "linkCodeMinutes": 5,
+  "roles": { "SUPPORTER": "", "BOOSTER": "", "CHAMPION": "" },
+  "announcementChannelId": ""
+}

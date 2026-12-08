@@ -9,6 +9,7 @@ package dev.vitrux.client.systems.modules.combat;
 import dev.vitrux.client.events.packets.PacketEvent;
 import dev.vitrux.client.events.world.TickEvent;
 import dev.vitrux.client.mixininterface.IServerboundMovePlayerPacket;
+import dev.vitrux.client.mixin.LocalPlayerAccessor;
 import dev.vitrux.client.mixininterface.IVec3;
 import dev.vitrux.client.settings.*;
 import dev.vitrux.client.systems.modules.Categories;
@@ -18,6 +19,7 @@ import dev.vitrux.client.utils.entity.EntityUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,6 +41,22 @@ public class Criticals extends Module {
         .name("only-killaura")
         .description("Only performs crits when using killaura.")
         .defaultValue(false)
+        .visible(() -> mode.get() != Mode.None)
+        .build()
+    );
+
+    private final Setting<Boolean> requireCharge = sgGeneral.add(new BoolSetting.Builder()
+        .name("require-charge")
+        .description("Leaves the crit out when the attack is not charged enough to get one. The hit still happens.")
+        .defaultValue(true)
+        .visible(() -> mode.get() != Mode.None)
+        .build()
+    );
+
+    private final Setting<Boolean> stopSprint = sgGeneral.add(new BoolSetting.Builder()
+        .name("stop-sprint")
+        .description("Stops sprinting before the hit, as a sprinting hit cannot crit. Gives less knockback.")
+        .defaultValue(true)
         .visible(() -> mode.get() != Mode.None)
         .build()
     );
@@ -97,6 +115,17 @@ public class Criticals extends Module {
 
                 if (!(entity instanceof LivingEntity) || (entity != Modules.get().get(KillAura.class).getTarget() && ka.get()))
                     return;
+
+                // The game asks for more than 90% charge for a crit
+                if (mode.get() == Mode.None || (requireCharge.get() && mc.player.getAttackStrengthScale(0.5f) <= 0.9f))
+                    return;
+
+                if (stopSprint.get() && mc.player.isSprinting()) {
+                    mc.player.setSprinting(false);
+                    mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING));
+                    // Or sprinting again before the next tick would not be told to the server
+                    ((LocalPlayerAccessor) mc.player).vitrux$setWasSprinting(false);
+                }
 
                 switch (mode.get()) {
                     case Packet -> {

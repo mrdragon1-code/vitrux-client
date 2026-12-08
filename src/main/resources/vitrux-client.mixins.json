@@ -150,6 +150,7 @@
     "MapTextureManagerAccessor",
     "MenuTabButtonMixin",
     "MinecraftAccessor",
+    "MinecraftLowLatencyMixin",
     "MinecraftMixin",
     "MinecraftRenderFrameMixin",
     "MobBucketItemAccessor",

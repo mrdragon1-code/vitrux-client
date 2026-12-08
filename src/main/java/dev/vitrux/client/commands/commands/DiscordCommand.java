@@ -19,6 +19,9 @@ import static dev.vitrux.client.VitruxClient.mc;
 
 /** Opens the Vitrux Discord server. The invite link is a setting (Config tab, "discord-invite"). */
 public class DiscordCommand extends Command {
+    /** Shown when the invite opens: linking the account is what counts invites and rewards. */
+    public static final String LINK_HINT = "To link your account: /link with your Minecraft name in Discord, then .link CODE here.";
+
     public DiscordCommand() {
         super("discord", "Opens the Vitrux Discord server.");
     }
@@ -28,6 +31,7 @@ public class DiscordCommand extends Command {
         builder.executes(_ -> {
             String problem = openInvite();
             if (problem != null) warning("%s", problem);
+            else info("%s", LINK_HINT);
             return SINGLE_SUCCESS;
         });
     }
@@ -35,7 +39,7 @@ public class DiscordCommand extends Command {
     /** For the buttons outside a world, where there is no chat to answer in. */
     public static void openInviteOrTell() {
         String problem = openInvite();
-        if (problem != null) mc.gui.toastManager().addToast(new VitruxToast.Builder("Discord").text(problem).build());
+        mc.gui.toastManager().addToast(new VitruxToast.Builder("Discord").text(problem != null ? problem : LINK_HINT).build());
     }
 
     /**

@@ -6,6 +6,8 @@
 package dev.vitrux.client.systems.modules.render;
 
 import dev.vitrux.client.events.render.Render2DEvent;
+import dev.vitrux.client.events.world.TickEvent;
+import dev.vitrux.client.events.entity.player.AttackEntityEvent;
 import dev.vitrux.client.events.render.Render3DEvent;
 import dev.vitrux.client.renderer.Renderer2D;
 import dev.vitrux.client.renderer.ShapeMode;
@@ -42,6 +44,30 @@ public class ESP extends Module {
         .name("mode")
         .description("Rendering mode.")
         .defaultValue(Mode.Shader)
+        .build()
+    );
+
+    private final Setting<Boolean> onlyEnemies = sgGeneral.add(new BoolSetting.Builder()
+        .name("only-enemies")
+        .description("Of the players, highlights only those who are neither friends nor in your team.")
+        .defaultValue(false)
+        .build()
+    );
+
+    private final Setting<Boolean> onlyInCombat = sgGeneral.add(new BoolSetting.Builder()
+        .name("only-in-combat")
+        .description("Highlights players only for a while after you hit or were hit.")
+        .defaultValue(false)
+        .build()
+    );
+
+    private final Setting<Integer> combatSeconds = sgGeneral.add(new IntSetting.Builder()
+        .name("combat-seconds")
+        .description("How long a fight counts after the last hit.")
+        .defaultValue(10)
+        .min(1)
+        .sliderRange(1, 60)
+        .visible(onlyInCombat::get)
         .build()
     );
 
@@ -352,6 +378,20 @@ public class ESP extends Module {
         return false;
     }
 
+    // Combat
+
+    private long lastHit;
+
+    @EventHandler
+    private void onAttack(AttackEntityEvent event) {
+        if (event.entity instanceof Player) lastHit = System.currentTimeMillis();
+    }
+
+    @EventHandler
+    private void onTick(TickEvent.Post event) {
+        if (mc.player.hurtTime > 0) lastHit = System.currentTimeMillis();
+    }
+
     // Utils
 
     public boolean drawAsTarget(Entity entity) {
@@ -361,6 +401,10 @@ public class ESP extends Module {
     public boolean shouldSkip(Entity entity) {
         if (drawAsTarget(entity)) return false;
         if (!entities.get().contains(entity.getType())) return true;
+        if (entity instanceof Player player && player != mc.player) {
+            if (onlyEnemies.get() && (Friends.get().isFriend(player) || Friends.get().isTeammate(player))) return true;
+            if (onlyInCombat.get() && System.currentTimeMillis() - lastHit > combatSeconds.get() * 1000L) return true;
+        }
         if (entity == mc.player && ignoreSelf.get()) return true;
         if (entity == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return true;
         return !EntityUtils.isInRenderDistance(entity);

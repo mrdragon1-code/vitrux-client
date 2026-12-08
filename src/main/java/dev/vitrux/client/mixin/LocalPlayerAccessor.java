@@ -13,4 +13,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LocalPlayerAccessor {
     @Accessor("positionReminder")
     void vitrux$setPositionReminder(int ticks);
+
+    @Accessor("wasSprinting")
+    void vitrux$setWasSprinting(boolean sprinting);
 }

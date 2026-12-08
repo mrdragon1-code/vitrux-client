@@ -9,6 +9,9 @@ import dev.vitrux.client.gui.VitruxWatermark;
 import dev.vitrux.client.VitruxClient;
 import dev.vitrux.client.gui.GuiThemes;
 import dev.vitrux.client.gui.VitruxStyle;
+import dev.vitrux.client.gui.WidgetScreen;
+import dev.vitrux.client.systems.rewards.Rewards;
+import dev.vitrux.client.utils.render.VitruxToast;
 import dev.vitrux.client.renderer.Fonts;
 import dev.vitrux.client.renderer.text.FontFace;
 import dev.vitrux.client.settings.*;
@@ -36,11 +39,20 @@ public class Config extends System<Config> {
 
     // Visual
 
+    /** A style kept for a reward can be picked by anyone: say why the GUI does not change. */
+    private static void styleChosen(VitruxStyle style) {
+        // Only for a pick in the GUI, not while the config loads
+        if (mc.gui != null && mc.gui.screen() instanceof WidgetScreen && !Rewards.has(style.reward)) {
+            mc.gui.toastManager().addToast(new VitruxToast.Builder(style.toString()).text("Needs a " + style.reward.title + " reward: see .reward").build());
+        }
+        GuiThemes.applyStyle(style);
+    }
+
     public final Setting<VitruxStyle> style = sgVisual.add(new EnumSetting.Builder<VitruxStyle>()
         .name("style")
         .description("Artwork of the menus and colours of the Vitrux GUI. Colors you changed yourself stay as they are.")
         .defaultValue(VitruxStyle.Sakura)
-        .onChanged(GuiThemes::applyStyle)
+        .onChanged(Config::styleChosen)
         .build()
     );
 
@@ -241,6 +253,13 @@ public class Config extends System<Config> {
         .name("rotation-hold")
         .description("Hold long to hold server side rotation when not sending any packets.")
         .defaultValue(4)
+        .build()
+    );
+
+    public final Setting<Boolean> ignoreTeammates = sgMisc.add(new BoolSetting.Builder()
+        .name("ignore-teammates")
+        .description("Combat modules leave players of your own scoreboard team alone, as they do friends.")
+        .defaultValue(false)
         .build()
     );
 

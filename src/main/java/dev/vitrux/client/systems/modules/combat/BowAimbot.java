@@ -5,7 +5,9 @@
 
 package dev.vitrux.client.systems.modules.combat;
 
+import dev.vitrux.client.events.entity.player.InteractItemEvent;
 import dev.vitrux.client.events.world.TickEvent;
+import dev.vitrux.client.mixin.CrossbowItemAccessor;
 import dev.vitrux.client.pathing.PathManagers;
 import dev.vitrux.client.settings.*;
 import dev.vitrux.client.systems.friends.Friends;
@@ -16,8 +18,10 @@ import dev.vitrux.client.utils.entity.SortPriority;
 import dev.vitrux.client.utils.entity.TargetUtils;
 import dev.vitrux.client.utils.player.InvUtils;
 import dev.vitrux.client.utils.player.PlayerUtils;
+import dev.vitrux.client.utils.player.ProjectileAim;
 import dev.vitrux.client.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +29,11 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
@@ -56,6 +64,20 @@ public class BowAimbot extends Module {
         .build()
     );
 
+    private final Setting<Boolean> predict = sgGeneral.add(new BoolSetting.Builder()
+        .name("predict-movement")
+        .description("Aims where the target will be when the shot arrives.")
+        .defaultValue(true)
+        .build()
+    );
+
+    private final Setting<Boolean> fishingRod = sgGeneral.add(new BoolSetting.Builder()
+        .name("fishing-rod")
+        .description("Aims the fishing rod too, at the moment you cast it.")
+        .defaultValue(true)
+        .build()
+    );
+
     private final Setting<Boolean> babies = sgGeneral.add(new BoolSetting.Builder()
         .name("babies")
         .description("Whether or not to attack baby variants of the entity.")
@@ -81,23 +103,99 @@ public class BowAimbot extends Module {
     private boolean wasPathing;
     private Entity target;
 
+    // The view is turned while the game fires a crossbow or casts a rod, and turned back right after
+    private boolean turned;
+    private float turnedYaw, turnedPitch;
+
     public BowAimbot() {
-        super(Categories.Combat, "bow-aimbot", "Automatically aims your bow for you.");
+        super(Categories.Combat, "bow-aimbot", "Aims your bow, crossbow and fishing rod for you.");
     }
 
     @Override
     public void onDeactivate() {
+        turnBack();
         target = null;
         wasPathing = false;
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (!PlayerUtils.isAlive() || !itemInHand()) return;
-        if (!mc.player.getAbilities().instabuild && !InvUtils.find(itemStack -> itemStack.getItem() instanceof ArrowItem).found())
-            return;
+        turnBack();
 
-        target = TargetUtils.get(entity -> {
+        if (!PlayerUtils.isAlive()) return;
+
+        ItemStack stack = mc.player.getMainHandItem();
+        if (!(stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem)) {
+            target = null;
+            resumePathing();
+            return;
+        }
+
+        target = findTarget();
+
+        if (target == null || !mc.options.keyUse.isDown() || !(stack.getItem() instanceof BowItem) || !hasArrows()) {
+            resumePathing();
+            return;
+        }
+
+        if (pauseOnCombat.get() && PathManagers.get().isPathing() && !wasPathing) {
+            PathManagers.get().pause();
+            wasPathing = true;
+        }
+
+        ProjectileAim.Angles angles = ProjectileAim.arrow(target, BowItem.getPowerForTime(mc.player.getTicksUsingItem()) * 3, true, predict.get());
+        if (angles != null) Rotations.rotate(angles.yaw(), angles.pitch());
+    }
+
+    @EventHandler
+    private void onUseItem(InteractItemEvent event) {
+        if (!PlayerUtils.isAlive()) return;
+
+        ItemStack stack = mc.player.getItemInHand(event.hand);
+        ProjectileAim.Angles angles;
+
+        if (stack.getItem() instanceof CrossbowItem) {
+            ChargedProjectiles loaded = stack.get(DataComponents.CHARGED_PROJECTILES);
+            // A rocket flies straight, unlike the arrow the aim is worked out for
+            if (loaded == null || loaded.isEmpty() || loaded.contains(Items.FIREWORK_ROCKET)) return;
+
+            target = findTarget();
+            if (target == null) return;
+            angles = ProjectileAim.arrow(target, CrossbowItemAccessor.vitrux$getSpeed(loaded), false, predict.get());
+        } else if (stack.getItem() instanceof FishingRodItem) {
+            // A second use reels the line in
+            if (!fishingRod.get() || mc.player.fishing != null) return;
+
+            target = findTarget();
+            if (target == null) return;
+            angles = ProjectileAim.bobber(target, predict.get());
+        } else return;
+
+        if (angles == null) return;
+
+        turnBack();
+        turnedYaw = (float) angles.yaw() - mc.player.getYRot();
+        turnedPitch = (float) angles.pitch() - mc.player.getXRot();
+        turn(turnedYaw, turnedPitch);
+        turned = true;
+    }
+
+    /** Called when the item has been used; the next tick does it should the use have been stopped earlier. */
+    public void turnBack() {
+        if (!turned) return;
+
+        turned = false;
+        // The difference is taken off, so that mouse movement made in between is kept
+        if (mc.player != null) turn(-turnedYaw, -turnedPitch);
+    }
+
+    private void turn(float yaw, float pitch) {
+        mc.player.setYRot(mc.player.getYRot() + yaw);
+        mc.player.setXRot(mc.player.getXRot() + pitch);
+    }
+
+    private Entity findTarget() {
+        return TargetUtils.get(entity -> {
             if (entity == mc.player || entity == mc.getCameraEntity()) return false;
             if ((entity instanceof LivingEntity livingEntity && livingEntity.isDeadOrDying()) || !entity.isAlive())
                 return false;
@@ -111,53 +209,17 @@ public class BowAimbot extends Module {
             }
             return !(entity instanceof Animal animal) || babies.get() || !animal.isBaby();
         }, priority.get());
-
-        if (target == null) {
-            if (wasPathing) {
-                PathManagers.get().resume();
-                wasPathing = false;
-            }
-            return;
-        }
-
-        if (mc.options.keyUse.isDown() && itemInHand()) {
-            if (pauseOnCombat.get() && PathManagers.get().isPathing() && !wasPathing) {
-                PathManagers.get().pause();
-                wasPathing = true;
-            }
-
-            aim();
-        }
     }
 
-    private boolean itemInHand() {
-        return InvUtils.testInMainHand(Items.BOW, Items.CROSSBOW);
+    private boolean hasArrows() {
+        return mc.player.getAbilities().instabuild || InvUtils.find(itemStack -> itemStack.getItem() instanceof ArrowItem).found();
     }
 
-    private void aim() {
-        // Velocity based on bow charge.
-        float velocity = BowItem.getPowerForTime(mc.player.getTicksUsingItem());
+    private void resumePathing() {
+        if (!wasPathing) return;
 
-        // Positions
-        Vec3 pos = target.position();
-
-        double relativeX = pos.x - mc.player.getX();
-        double relativeY = pos.y + (target.getBbHeight() / 2) - mc.player.getEyeY();
-        double relativeZ = pos.z - mc.player.getZ();
-
-        // Calculate the pitch
-        double hDistance = Math.sqrt(relativeX * relativeX + relativeZ * relativeZ);
-        double hDistanceSq = hDistance * hDistance;
-        float g = 0.006f;
-        float velocitySq = velocity * velocity;
-        float pitch = (float) -Math.toDegrees(Math.atan((velocitySq - Math.sqrt(velocitySq * velocitySq - g * (g * hDistanceSq + 2 * relativeY * velocitySq))) / (g * hDistance)));
-
-        // Set player rotation
-        if (Float.isNaN(pitch)) {
-            Rotations.rotate(Rotations.getYaw(target), Rotations.getPitch(target));
-        } else {
-            Rotations.rotate(Rotations.getYaw(new Vec3(pos.x, pos.y, pos.z)), pitch);
-        }
+        PathManagers.get().resume();
+        wasPathing = false;
     }
 
     @Override

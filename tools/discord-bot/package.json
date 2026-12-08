@@ -1,0 +1,21 @@
+{
+  "name": "vitrux-discord-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vitrux Discord bot: invite counts, Minecraft account links, reward codes and announcements.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "keygen": "node scripts/keygen.js",
+    "vector": "node scripts/make-vector.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^17.2.0"
+  }
+}

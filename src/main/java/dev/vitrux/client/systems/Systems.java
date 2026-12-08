@@ -16,6 +16,7 @@ import dev.vitrux.client.systems.macros.Macros;
 import dev.vitrux.client.systems.modules.Modules;
 import dev.vitrux.client.systems.profiles.Profiles;
 import dev.vitrux.client.systems.proxies.Proxies;
+import dev.vitrux.client.systems.rewards.Rewards;
 import dev.vitrux.client.systems.waypoints.Waypoints;
 import meteordevelopment.orbit.EventHandler;
 
@@ -47,6 +48,7 @@ public class Systems {
 
         add(new Macros());
         add(new Friends());
+        add(new Rewards());
         add(new Accounts());
         add(new Waypoints());
         add(new Profiles());

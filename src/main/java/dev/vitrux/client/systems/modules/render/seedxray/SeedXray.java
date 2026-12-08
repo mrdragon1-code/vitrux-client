@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import dev.vitrux.client.VitruxClient;
 import dev.vitrux.client.events.game.GameJoinedEvent;
+import dev.vitrux.client.events.game.GameLeftEvent;
 import dev.vitrux.client.events.game.ReceiveMessageEvent;
 import dev.vitrux.client.events.render.Render3DEvent;
 import dev.vitrux.client.events.world.BlockUpdateEvent;
@@ -24,6 +25,9 @@ import dev.vitrux.client.settings.SettingGroup;
 import dev.vitrux.client.settings.StringSetting;
 import dev.vitrux.client.systems.modules.Categories;
 import dev.vitrux.client.systems.modules.Module;
+import dev.vitrux.client.systems.modules.render.seedxray.crack.SeedCracker;
+import dev.vitrux.client.systems.modules.render.seedxray.crack.SightingBook;
+import dev.vitrux.client.systems.modules.render.seedxray.crack.StructureSighting;
 import dev.vitrux.client.utils.Utils;
 import dev.vitrux.client.utils.player.ChatUtils;
 import dev.vitrux.client.utils.player.PlayerUtils;
@@ -52,6 +56,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -123,13 +128,21 @@ public class SeedXray extends Module {
         .build()
     );
 
+    private final Setting<Boolean> crackLongSeed = sgGeneral.add(new BoolSetting.Builder()
+        .name("crack-long-seed")
+        .description("When the seed is a long random one, finds it from desert pyramids and swamp huts you come across. Needs at least 4 of them and a server that sends its seed hash.")
+        .defaultValue(true)
+        .visible(autoDetect::get)
+        .build()
+    );
+
     private final Setting<Integer> searchThreads = sgGeneral.add(new IntSetting.Builder()
         .name("search-threads")
-        .description("Threads used by the deep search.")
+        .description("Threads used by the deep search and the long seed crack.")
         .defaultValue(Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)))
         .range(1, 8)
         .sliderRange(1, 8)
-        .visible(() -> autoDetect.get() && deepSearch.get())
+        .visible(() -> autoDetect.get() && (deepSearch.get() || crackLongSeed.get()))
         .build()
     );
 
@@ -252,6 +265,13 @@ public class SeedXray extends Module {
     }
 
     private final Map<String, String> serverSeeds = new HashMap<>();
+    private final SearchedHashes searchedHashes = new SearchedHashes();
+    /** Structures seen for the long seed crack, per seed hash, kept between games; the most recently used last. */
+    private final LinkedHashMap<Long, SightingBook> sightingsByHash = new LinkedHashMap<>(16, 0.75f, true);
+    private static final int MAX_SIGHTING_WORLDS = 8;
+    /** The book of the world joined last. */
+    private SightingBook sightings = new SightingBook();
+    private final StructureScanner structureScanner = new StructureScanner();
     /** The world or server the text in the seed setting belongs to; empty when it was typed outside any world. */
     private String seedWorld = "";
     /** Set by a config from a build older than 1.0.0, which did not record which world its seed came from. */
@@ -458,6 +478,12 @@ public class SeedXray extends Module {
         CompoundTag seeds = new CompoundTag();
         serverSeeds.forEach(seeds::putString);
         tag.put("serverSeeds", seeds);
+        tag.putLongArray("searchedHashes", searchedHashes.toArray());
+        CompoundTag structures = new CompoundTag();
+        sightingsByHash.forEach((hash, book) -> {
+            if (book.size() > 0) structures.putLongArray(Long.toString(hash), book.pack());
+        });
+        tag.put("structureSightings", structures);
         if (!seedWorldUnrecorded) tag.putString("seedWorld", seedWorld);
         return tag;
     }
@@ -467,6 +493,19 @@ public class SeedXray extends Module {
         CompoundTag seeds = tag.getCompoundOrEmpty("serverSeeds");
         serverSeeds.clear();
         for (String key : seeds.keySet()) serverSeeds.put(key, seeds.getStringOr(key, ""));
+        searchedHashes.load(tag.getLongArray("searchedHashes").orElse(new long[0]));
+        sightingsByHash.clear();
+        CompoundTag structures = tag.getCompoundOrEmpty("structureSightings");
+        for (String key : structures.keySet()) {
+            try {
+                SightingBook book = new SightingBook();
+                book.load(structures.getLongArray(key).orElse(new long[0]));
+                sightingsByHash.put(Long.parseLong(key), book);
+            } catch (NumberFormatException ignored) {
+                // not written by this module
+            }
+        }
+        sightings = new SightingBook();
         seedWorld = tag.getStringOr("seedWorld", "");
         seedWorldUnrecorded = !tag.contains("seedWorld");
 
@@ -504,7 +543,11 @@ public class SeedXray extends Module {
         if (level != activeLevel) followServer(level);
         // Switching the detection or the deep search off also ends a search under way
         if (autoState == AutoState.SEARCHING && !(autoDetectApplies() && deepSearch.get())) resetAutoDetect();
-        if (autoDetectApplies()) runAutoDetect(level);
+        if (autoState == AutoState.CRACKING && !(autoDetectApplies() && crackLongSeed.get())) resetAutoDetect();
+        if (autoDetectApplies()) {
+            if (dimension == Dimension.Overworld) scanForStructures(level);
+            runAutoDetect(level);
+        }
 
         OptionalLong resolved = resolveSeed();
 
@@ -532,6 +575,12 @@ public class SeedXray extends Module {
         if (tickCounter % REFRESH_INTERVAL_TICKS == 0) refreshMarks(level, FIRST_CHECKS_PER_REFRESH);
     }
 
+    /** A search has nothing to work for once out of the world: it starts over on the next join. */
+    @EventHandler
+    private void onGameLeft(GameLeftEvent event) {
+        if (autoState == AutoState.SEARCHING || autoState == AutoState.CRACKING) resetAutoDetect();
+    }
+
     // Automatic seed detection
 
     private enum AutoState {
@@ -541,10 +590,34 @@ public class SeedXray extends Module {
         ASKING,
         /** Checking every 32-bit seed against the server's hash. */
         SEARCHING,
+        /** Not a 32-bit seed: collecting structures, then finding the long seed from them. */
+        CRACKING,
         /** The seed in use is confirmed by the server's hash, or came from the server's own /seed answer. */
         DONE,
-        /** Nothing found. */
+        /** Nothing found; {@link #failure} says why. */
         FAILED
+    }
+
+    /** Why the automatic detection gave up, which decides what the player is told to do. */
+    private enum Failure {
+        /** The deep search is switched off. */
+        NO_SEARCH("Seed not found. Switch deep-search on, or enter the seed manually."),
+        /** The server sends no seed hash: nothing can be checked against it. */
+        HIDDEN_HASH("This server hides its seed hash, so the seed cannot be searched. Enter it manually."),
+        /** This hash was searched to the end before. */
+        SEARCHED_BEFORE("This server's seed was searched before and is not a 32-bit seed. Enter it manually, or press Detect automatically to search again."),
+        /** Every 32-bit seed was checked: the seed is a random 64-bit one. */
+        LONG_SEED("Seed not found: it is a long random seed, which a search cannot reach. Switch crack-long-seed on, or enter it manually. On your own server, run 'seed' in its console and paste the answer."),
+        /** The structures seen fit no seed with the server's hash. */
+        CRACK_NO_MATCH("The structures found fit no seed with this server's hash: the server places structures its own way, or a structure was misread. Enter the seed manually, or press Detect automatically to collect them again."),
+        /** The crack stopped on an error. */
+        CRACK_ERROR("The long seed search stopped on an error (see the game log). Press Detect automatically to try again.");
+
+        final String message;
+
+        Failure(String message) {
+            this.message = message;
+        }
     }
 
     private static final int SETTLE_TICKS = 40;
@@ -570,6 +643,9 @@ public class SeedXray extends Module {
     public void clearSeedForTest() {
         setSeedWithoutRemembering("");
         serverSeeds.clear();
+        searchedHashes.clear();
+        sightingsByHash.clear();
+        sightings = new SightingBook();
     }
 
     /** Test helper: drops the block checks, so the next refresh reads every simulated chunk again. */
@@ -683,8 +759,15 @@ public class SeedXray extends Module {
     }
 
     private AutoState autoState = AutoState.WAITING;
+    private Failure failure = Failure.NO_SEARCH;
     private int autoTicks;
     private SeedFinder.@Nullable Search search;
+    private @Nullable SeedCracker cracker;
+    /** Structure sets still to try after a miss. */
+    private final ArrayDeque<List<StructureSighting>> crackRetries = new ArrayDeque<>();
+    /** How many structures the last full attempt used; 0 before the first. */
+    private int crackedWith;
+    private boolean crackMissShown;
     private final Set<Long> chatCandidates = new java.util.LinkedHashSet<>();
     private @Nullable String detectionWorld;
     private long detectionHash;
@@ -699,12 +782,20 @@ public class SeedXray extends Module {
         if (!world.equals(detectionWorld)) seedCommandSent = false;
         detectionWorld = world;
         detectionHash = hash;
+        structureScanner.clear();
+        // Structures belong to one seed: each hash keeps its own
+        sightings = sightingsByHash.computeIfAbsent(hash, _ -> new SightingBook());
+        if (sightingsByHash.size() > MAX_SIGHTING_WORLDS) {
+            Long oldest = sightingsByHash.keySet().iterator().next();
+            sightingsByHash.remove(oldest);
+        }
         resetAutoDetect();
     }
 
     private void resetAutoDetect() {
         if (search != null) search.cancel();
         search = null;
+        stopCracker();
         autoState = AutoState.WAITING;
         autoTicks = 0;
         chatCandidates.clear();
@@ -752,10 +843,12 @@ public class SeedXray extends Module {
                     applyDetectedSeed(current.foundSeed(), "hash search");
                 } else if (current.isFinished()) {
                     search = null;
-                    autoState = AutoState.FAILED;
-                    info("Seed not found: it is not a 32-bit seed, or the server hides its seed hash. Enter it manually. On your own server, run 'seed' in its console and paste the answer.");
+                    // Only a search that reached the end proves the seed is not a 32-bit one
+                    if (current.isExhausted()) searchedHashes.add(serverHash);
+                    startCrackOrFail(serverHash, Failure.LONG_SEED);
                 }
             }
+            case CRACKING -> runCracker(serverHash);
             default -> {
             }
         }
@@ -779,19 +872,125 @@ public class SeedXray extends Module {
     }
 
     private void startSearchOrFail(long serverHash) {
-        if (!deepSearch.get()) {
-            autoState = AutoState.FAILED;
+        if (SeedFinder.isHidden(serverHash)) fail(deepSearch.get() || crackLongSeed.get() ? Failure.HIDDEN_HASH : Failure.NO_SEARCH);
+        else if (!deepSearch.get()) startCrackOrFail(serverHash, Failure.NO_SEARCH);
+        else if (searchedHashes.contains(serverHash)) startCrackOrFail(serverHash, Failure.SEARCHED_BEFORE);
+        else {
+            autoState = AutoState.SEARCHING;
+            search = new SeedFinder.Search(serverHash);
+            search.start(searchThreads.get());
+        }
+    }
+
+    /** The seed is not a 32-bit one (or that search is off): finds it from structures, if that is on. */
+    private void startCrackOrFail(long serverHash, Failure otherwise) {
+        if (!crackLongSeed.get() || SeedFinder.isHidden(serverHash)) {
+            fail(otherwise);
             return;
         }
 
-        autoState = AutoState.SEARCHING;
-        search = new SeedFinder.Search(serverHash);
-        search.start(searchThreads.get());
+        autoState = AutoState.CRACKING;
+        autoTicks = 0;
+        int missing = SeedCracker.MIN_SIGHTINGS - sightings.size();
+        if (missing > 0) {
+            info("The seed is a long random one. Explore to find desert pyramids and swamp huts: %d more needed, they are found by themselves as you pass by.", missing);
+            warnedNoSeed = true;
+        }
+    }
+
+    private void runCracker(long serverHash) {
+        SeedCracker current = cracker;
+        if (current != null) {
+            if (current.isFound()) applyDetectedSeed(current.foundSeed(), "structures");
+            else if (current.isFinished()) {
+                cracker = null;
+                if (!current.isExhausted()) fail(Failure.CRACK_ERROR);
+                else if (crackRetries.isEmpty()) missedCrack();
+            }
+            return;
+        }
+
+        if (!crackRetries.isEmpty()) {
+            startCracker(crackRetries.poll(), serverHash, true);
+        } else if (crackedWith == 0) {
+            if (sightings.size() < SeedCracker.MIN_SIGHTINGS) return;
+
+            crackedWith = sightings.size();
+            startCracker(sightings.list(), serverHash, false);
+            info("Found %d structures, searching for the long seed. You can keep playing.", sightings.size());
+        } else if (sightings.size() > crackedWith) {
+            // A structure more since the miss: leaving out each one in turn drops the misread one. Only the quick pass:
+            // the full one would take minutes for every structure left out
+            List<StructureSighting> all = sightings.list();
+            crackedWith = all.size();
+            for (int skip = 0; skip < all.size(); skip++) {
+                List<StructureSighting> without = new ArrayList<>(all);
+                without.remove(skip);
+                crackRetries.add(without);
+            }
+            startCracker(crackRetries.poll(), serverHash, true);
+        }
+    }
+
+    private void startCracker(List<StructureSighting> used, long serverHash, boolean randomSeedsOnly) {
+        SeedCracker started = new SeedCracker(used, serverHash, randomSeedsOnly);
+        cracker = started;
+        started.start(searchThreads.get());
+    }
+
+    /** No seed fits the structures: one was misread, or the server places them its own way. Waits for one more. */
+    private void missedCrack() {
+        if (sightings.isFull()) {
+            fail(Failure.CRACK_NO_MATCH);
+            return;
+        }
+        if (!crackMissShown) info("The structures found fit no seed yet, so one was probably misread. Keep exploring: the next one found is used to tell which.");
+        crackMissShown = true;
+    }
+
+    private void stopCracker() {
+        if (cracker != null) cracker.cancel();
+        cracker = null;
+        crackRetries.clear();
+        crackedWith = 0;
+        crackMissShown = false;
+    }
+
+    private static final int STRUCTURE_SCAN_INTERVAL_TICKS = 10;
+    private static final int STRUCTURE_SCAN_CHUNKS = 48;
+    private int structureScanTicks;
+
+    /** Collects structures for the long seed crack while the seed is still unknown. */
+    private void scanForStructures(ClientLevel level) {
+        if (autoState == AutoState.DONE || !crackLongSeed.get() || SeedFinder.isHidden(serverSeedHash(level))) return;
+        if (sightings.size() >= SightingBook.MAX || ++structureScanTicks % STRUCTURE_SCAN_INTERVAL_TICKS != 0) return;
+
+        int radius = mc.options.getEffectiveRenderDistance();
+        for (StructureSighting sighting : structureScanner.scan(level, mc.player.chunkPosition(), radius, STRUCTURE_SCAN_CHUNKS)) {
+            if (!sightings.add(sighting)) continue;
+            // Only worth telling once the crack is waiting for them
+            if (autoState == AutoState.CRACKING && cracker == null && sightings.size() <= SeedCracker.MIN_SIGHTINGS) {
+                info("Found a %s (%d of %d).", sighting.kind().title, Math.min(sightings.size(), SeedCracker.MIN_SIGHTINGS), SeedCracker.MIN_SIGHTINGS);
+            }
+        }
+    }
+
+    /** Gives up, and tells why once. Numbers in chat are still tried afterwards. */
+    private void fail(Failure reason) {
+        autoState = AutoState.FAILED;
+        failure = reason;
+        // Switched off on purpose: the player knows, and the module already warns that no seed is set
+        if (reason == Failure.NO_SEARCH) return;
+
+        info(reason.message);
+        // The message already says to enter the seed: no second warning about it
+        warnedNoSeed = true;
     }
 
     private void applyDetectedSeed(long detected, String source) {
         if (search != null) search.cancel();
         search = null;
+        stopCracker();
 
         seed.set(Long.toString(detected));
         // Done before telling: the message holds the seed, and reading it back must not find it again
@@ -807,6 +1006,7 @@ public class SeedXray extends Module {
     private void finishAutoDetect() {
         if (search != null) search.cancel();
         search = null;
+        stopCracker();
         autoState = AutoState.DONE;
     }
 
@@ -828,7 +1028,7 @@ public class SeedXray extends Module {
         }
 
         // Before the long search the numbers are kept for later; during it, or after it gave up, they are tried at once
-        boolean tryNow = autoState == AutoState.SEARCHING || autoState == AutoState.FAILED;
+        boolean tryNow = autoState == AutoState.SEARCHING || autoState == AutoState.CRACKING || autoState == AutoState.FAILED;
         for (Long number : SeedFinder.numbersIn(text)) {
             if (tryNow) {
                 if (SeedFinder.matches(number, serverSeedHash(mc.level))) {
@@ -855,6 +1055,9 @@ public class SeedXray extends Module {
         return switch (autoState) {
             case ASKING -> "asking /seed";
             case SEARCHING -> search == null ? "searching" : "searching %d%%".formatted(Math.round(search.progress() * 100));
+            case CRACKING -> cracker != null ? "cracking %d%%".formatted(Math.round(cracker.progress() * 100))
+                : crackedWith > 0 ? "need 1 more structure"
+                : "structures %d/%d".formatted(Math.min(sightings.size(), SeedCracker.MIN_SIGHTINGS), SeedCracker.MIN_SIGHTINGS);
             case FAILED -> "seed not found";
             default -> null;
         };
@@ -1262,6 +1465,19 @@ public class SeedXray extends Module {
                     return new StatusView("Searching for the seed... %d%%".formatted(Math.round(searchProgress() * 100)),
                         "Checks simple seeds against the hash the server sent. It can take a few minutes and you can keep playing.", YELLOW);
                 }
+                case CRACKING -> {
+                    SeedCracker current = cracker;
+                    if (current != null) {
+                        return new StatusView("Finding the long seed... %d%%".formatted(Math.round(current.progress() * 100)),
+                            "Works out the seed from the structures found. Usually seconds; a seed typed as a long number can take many minutes. You can keep playing.", YELLOW);
+                    }
+                    if (crackedWith > 0) {
+                        return new StatusView("Looking for one more structure",
+                            "The structures found fit no seed, so one was probably misread. The next desert pyramid or swamp hut found tells which.", YELLOW);
+                    }
+                    return new StatusView("Looking for structures: %d of %d".formatted(Math.min(sightings.size(), SeedCracker.MIN_SIGHTINGS), SeedCracker.MIN_SIGHTINGS),
+                        "A long random seed. Explore deserts and swamps: desert pyramids and swamp huts are found by themselves as you pass by.", YELLOW);
+                }
                 default -> {
                 }
             }
@@ -1269,7 +1485,13 @@ public class SeedXray extends Module {
 
         if (activeSeed.isEmpty()) {
             if (autoState == AutoState.FAILED) {
-                return new StatusView("Seed not found", "Probably a long random seed. Your server: run seed in its console, paste the answer below, press Set. Else ask the owner.", RED);
+                return switch (failure) {
+                    case NO_SEARCH -> new StatusView("Seed not found", "Deep search is off. Switch it on in the module settings, or type the seed below and press Set.", RED);
+                    case HIDDEN_HASH -> new StatusView("Seed hidden by the server", "Nothing to search against. Type the seed below and press Set, or ask the owner.", RED);
+                    case SEARCHED_BEFORE, LONG_SEED -> new StatusView("Seed not found", "A long random seed. Switch crack-long-seed on to find it from structures. Your server: run seed in its console, paste the answer below, press Set.", RED);
+                    case CRACK_NO_MATCH -> new StatusView("Seed not found", "The structures found fit no seed: the server places them its own way, or one was misread. Press Detect automatically to collect them again.", RED);
+                    case CRACK_ERROR -> new StatusView("Seed not found", "The long seed search stopped on an error. Press Detect automatically to try again.", RED);
+                };
             }
             return new StatusView("No seed yet", "Press Detect automatically, or type the seed below and press Set.", RED);
         }
@@ -1389,6 +1611,13 @@ public class SeedXray extends Module {
 
     /** Forgets the detection state so the automatic seed detection runs again from the start. */
     public void restartAutoDetect() {
+        // Asked for by the player: a hash searched before is searched again
+        if (detectionWorld != null) searchedHashes.remove(detectionHash);
+        // The structures fit no seed: one of them was misread, so they are collected again
+        if (autoState == AutoState.FAILED && failure == Failure.CRACK_NO_MATCH) {
+            sightings.clear();
+            structureScanner.clear();
+        }
         seedCommandSent = false;
         resetAutoDetect();
         warnedNoSeed = false;

@@ -130,6 +130,13 @@ public class Nametags extends Module {
         .build()
     );
 
+    private final Setting<Boolean> healthBar = sgPlayers.add(new BoolSetting.Builder()
+        .name("health-bar")
+        .description("A small coloured bar under the name with the health in percent.")
+        .defaultValue(true)
+        .build()
+    );
+
     private final Setting<Boolean> displayPrefix = sgPlayers.add(new BoolSetting.Builder()
         .name("use-display-name")
         .description("Uses the players server display name instead of their account name.")
@@ -301,6 +308,7 @@ public class Nametags extends Module {
     private final Color AMBER = new Color(255, 105, 25);
     private final Color GREEN = new Color(25, 252, 25);
     private final Color GOLD = new Color(232, 185, 35);
+    private final Color barColor = new Color();
 
     private final Vector3d pos = new Vector3d();
     private final double[] itemWidths = new double[6];
@@ -386,6 +394,30 @@ public class Nametags extends Module {
     @Override
     public String getInfoString() {
         return Integer.toString(getRenderCount());
+    }
+
+    private void renderHealthBar(Render2DEvent event, Player player, double width, boolean shadow) {
+        double part = Mth.clamp(player.getHealth() / player.getMaxHealth(), 0, 1);
+        double absorption = Mth.clamp(player.getAbsorptionAmount() / player.getMaxHealth(), 0, 1);
+        double height = 5;
+        double left = -width / 2;
+        double top = 3;
+
+        // Green at full health, yellow at half, red near death
+        barColor.set((int) (255 * Math.min(1, 2 - 2 * part)), (int) (225 * Math.min(1, 2 * part)), 50, 255);
+
+        Renderer2D.COLOR.begin();
+        Renderer2D.COLOR.quad(left - 1, top - 1, width + 2, height + 2, background.get());
+        Renderer2D.COLOR.quad(left, top, width * part, height, barColor);
+        if (absorption > 0) Renderer2D.COLOR.quad(left, top, width * absorption, 2, GOLD);
+        Renderer2D.COLOR.render();
+
+        TextRenderer text = TextRenderer.get();
+        text.begin(event.graphics, 0.6, false, true);
+        String percent = Math.round(part * 100) + "%";
+        // Coordinates are not scaled with the text
+        text.render(percent, left + width + 4, top + (height - text.getHeight(shadow)) / 2, barColor, shadow);
+        text.end();
     }
 
     private double getHeight(Entity entity) {
@@ -485,6 +517,8 @@ public class Nametags extends Module {
         }
 
         text.end();
+
+        if (healthBar.get()) renderHealthBar(event, player, Mth.clamp(width, 50, 90), shadow);
 
         if (displayItems.get()) {
             // Item calc

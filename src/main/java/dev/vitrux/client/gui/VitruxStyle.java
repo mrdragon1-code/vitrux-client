@@ -9,6 +9,8 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.vitrux.client.VitruxClient;
 import dev.vitrux.client.renderer.Texture;
 import dev.vitrux.client.systems.config.Config;
+import dev.vitrux.client.systems.rewards.RewardTier;
+import dev.vitrux.client.systems.rewards.Rewards;
 import dev.vitrux.client.utils.render.color.SettingColor;
 import net.minecraft.resources.Identifier;
 
@@ -34,7 +36,11 @@ public enum VitruxStyle {
         new SettingColor(190, 170, 255), new SettingColor(208, 192, 255), Surfaces.COSMOS),
     Snowfall("Snowfall", "snowfall", VitruxSkin.Frost, 0x0A111C, 0x96D0F4, 0xECF5FC,
         new SettingColor(150, 208, 244), new SettingColor(28, 42, 60), new SettingColor(100, 152, 196),
-        new SettingColor(176, 222, 250), new SettingColor(198, 234, 255), Surfaces.FROST);
+        new SettingColor(176, 222, 250), new SettingColor(198, 234, 255), Surfaces.FROST),
+    /** A thank-you for bringing people to the Discord: kept for holders of a Supporter reward or higher. */
+    Ember("Ember (Supporter)", "ember", VitruxSkin.Workshop, 0x0E0806, 0xE8743A, 0xF6E6D8,
+        new SettingColor(232, 116, 58), new SettingColor(52, 26, 14), new SettingColor(150, 70, 32),
+        new SettingColor(240, 140, 86), new SettingColor(248, 164, 112), Surfaces.EMBER, RewardTier.SUPPORTER);
 
     private final String title;
     private final String id;
@@ -49,9 +55,17 @@ public enum VitruxStyle {
     /** Shapes, pace and faces of the GUI under this style. */
     public final VitruxSkin skin;
 
+    /** The reward a player needs for this style; NONE for everyone. */
+    public final RewardTier reward;
+
     private Texture panelTexture;
 
     VitruxStyle(String title, String id, VitruxSkin skin, int dark, int line, int light, SettingColor accent, SettingColor header, SettingColor sliderLeft, SettingColor hovered, SettingColor pressed, Surfaces surfaces) {
+        this(title, id, skin, dark, line, light, accent, header, sliderLeft, hovered, pressed, surfaces, RewardTier.NONE);
+    }
+
+    VitruxStyle(String title, String id, VitruxSkin skin, int dark, int line, int light, SettingColor accent, SettingColor header, SettingColor sliderLeft, SettingColor hovered, SettingColor pressed, Surfaces surfaces, RewardTier reward) {
+        this.reward = reward;
         this.skin = skin;
         this.surfaces = surfaces;
         this.title = title;
@@ -75,13 +89,24 @@ public enum VitruxStyle {
         return VitruxClient.identifier("textures/themes/" + id + "/" + name + ".png");
     }
 
+    /** The chosen style, or Sakura while the chosen one needs a reward this account does not have. */
     public static VitruxStyle current() {
         Config config = Config.get();
-        return config == null ? Sakura : config.style.get();
+        return config == null ? Sakura : config.style.get().unlocked();
     }
 
+    public VitruxStyle unlocked() {
+        return Rewards.has(reward) ? this : Sakura;
+    }
+
+    /** The next style this account can use. */
     public VitruxStyle next() {
-        return values()[(ordinal() + 1) % values().length];
+        VitruxStyle[] all = values();
+        for (int i = 1; i < all.length; i++) {
+            VitruxStyle style = all[(ordinal() + i) % all.length];
+            if (Rewards.has(style.reward)) return style;
+        }
+        return this;
     }
 
     /** The panel pattern as a texture that repeats, for the GUI renderer. Call on the render thread. */
@@ -158,6 +183,14 @@ public enum VitruxStyle {
             new SettingColor(236, 245, 252), new SettingColor(164, 186, 206), new SettingColor(118, 140, 162),
             new SettingColor(150, 208, 244), new SettingColor(90, 130, 170, 90),
             new SettingColor(60, 86, 114, 230), new SettingColor(78, 108, 140, 230), new SettingColor(96, 130, 166, 230), new SettingColor(48, 66, 86)
+        );
+
+        static final Surfaces EMBER = new Surfaces(
+            new SettingColor(30, 20, 16, 238), new SettingColor(44, 29, 22, 242), new SettingColor(58, 38, 28, 246), new SettingColor(60, 34, 22),
+            new SettingColor(70, 44, 32), new SettingColor(136, 78, 48), new SettingColor(184, 104, 62),
+            new SettingColor(246, 230, 216), new SettingColor(192, 168, 150), new SettingColor(140, 120, 106),
+            new SettingColor(232, 116, 58), new SettingColor(140, 80, 50, 90),
+            new SettingColor(84, 52, 36, 230), new SettingColor(108, 66, 44, 230), new SettingColor(132, 80, 54, 230), new SettingColor(66, 42, 30)
         );
 
         static final Surfaces PLUM = new Surfaces(

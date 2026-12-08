@@ -104,7 +104,7 @@ public class GuiThemes {
     /** Gives the selected theme the colours of a style. Does nothing before a theme is selected. */
     public static void applyStyle(VitruxStyle style) {
         if (theme instanceof VitruxGuiTheme vitrux) {
-            vitrux.applyStyle(style);
+            vitrux.applyStyle(style.unlocked());
             // A style brings its own faces and corners: lay the open screen out again
             if (dev.vitrux.client.VitruxClient.mc.gui.screen() instanceof WidgetScreen screen) screen.invalidate();
         }

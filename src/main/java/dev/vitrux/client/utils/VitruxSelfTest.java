@@ -78,7 +78,7 @@ import static dev.vitrux.client.VitruxClient.mc;
 public final class VitruxSelfTest {
     private enum Phase {
         WAIT_WORLD, AUTO_DETECT, SIMULATE, GROUND_TRUTH, WIDE_RADIUS,
-        SHOT_HUD_ON, SHOT_HUD_OFF, SHOT_PAUSE_OFF, SHOT_PAUSE_ON, SHOT_OPTIONS_OFF, SHOT_OPTIONS_ON, SHOT_TAB, SHOT_GUI, NETHER_GO, NETHER_SIM, NETHER_BACK, XRAY, BASE_FINDER, WORLD_CHECKS, STYLE_GUI, GUI_USE, TITLE, OPTIONS, FINISH
+        SHOT_HUD_ON, SHOT_HUD_OFF, SHOT_PAUSE_OFF, SHOT_PAUSE_ON, SHOT_OPTIONS_OFF, SHOT_OPTIONS_ON, SHOT_TAB, SHOT_GUI, NETHER_GO, NETHER_SIM, NETHER_BACK, XRAY, BASE_FINDER, FEATURES, WORLD_CHECKS, STYLE_GUI, GUI_USE, TITLE, OPTIONS, FINISH
     }
 
     /** One look at the title screen; a width of 0 keeps the window as it is. */
@@ -138,6 +138,8 @@ public final class VitruxSelfTest {
     private int[] xrayOff;
     private BaseFinderCheck baseFinderCheck;
     private GuiCheck guiCheck;
+    private FeatureCheck featureCheck;
+    private static boolean featuresOnly;
 
     private static String readFlag(File flag) {
         try {
@@ -152,6 +154,7 @@ public final class VitruxSelfTest {
         boolean requested = Boolean.getBoolean("vitrux.selftest") || flag.exists();
         if (!requested) return;
         exitWhenDone = Boolean.getBoolean("vitrux.selftest.exit") || (flag.exists() && readFlag(flag).contains("exit"));
+        featuresOnly = flag.exists() && readFlag(flag).contains("features");
         flag.delete();
         VitruxClient.EVENT_BUS.subscribe(new VitruxSelfTest());
         VitruxClient.LOG.info("[VITRUX-TEST] self test installed");
@@ -181,7 +184,7 @@ public final class VitruxSelfTest {
     }
 
     private boolean playerIsAway() {
-        return phase == Phase.NETHER_SIM || phase == Phase.NETHER_BACK || phase == Phase.XRAY || phase == Phase.BASE_FINDER;
+        return phase == Phase.NETHER_SIM || phase == Phase.NETHER_BACK || phase == Phase.XRAY || phase == Phase.BASE_FINDER || phase == Phase.FEATURES;
     }
 
     private boolean outsideWorld() {
@@ -220,6 +223,11 @@ public final class VitruxSelfTest {
                 Hud.get().active = true;
                 mc.options.pauseOnLostFocus = false;
                 log("world ready: singleplayer=" + mc.isLocalServer() + ", dimension=" + mc.level.dimension().identifier());
+                if (featuresOnly) {
+                    rememberPlayer();
+                    next(Phase.FEATURES);
+                    return;
+                }
                 if (module.isActive()) module.disable();
                 module.clearSeedForTest();
                 SeedXray.setLocalAutoDetectTest(true);
@@ -378,12 +386,7 @@ public final class VitruxSelfTest {
                     next(Phase.FINISH);
                     return;
                 }
-                originalMode = mc.gameMode.getPlayerMode().getName();
-                originalX = mc.player.getX();
-                originalY = mc.player.getY();
-                originalZ = mc.player.getZ();
-                originalYaw = mc.player.getYRot();
-                originalPitch = mc.player.getXRot();
+                rememberPlayer();
                 runServerCommand("gamemode spectator @a");
                 runServerCommand("execute in minecraft:the_nether run tp @a 0 70 0");
                 log("nether: teleporting (spectator, so the test cannot hurt the player)");
@@ -436,7 +439,13 @@ public final class VitruxSelfTest {
                 if (!baseFinderCheck.tick()) return;
                 restoreBaseFinder();
                 restorePlayer();
-                next(Phase.WORLD_CHECKS);
+                next(Phase.FEATURES);
+            }
+            case FEATURES -> {
+                if (featureCheck == null) featureCheck = new FeatureCheck(this);
+                if (!featureCheck.tick()) return;
+                restorePlayer();
+                next(featuresOnly ? Phase.FINISH : Phase.WORLD_CHECKS);
             }
             case WORLD_CHECKS -> {
                 checkSeedPerWorld(module);
@@ -458,7 +467,8 @@ public final class VitruxSelfTest {
                 restoreTheme();
                 shotIndex = 0;
                 next(Phase.TITLE);
-                mc.disconnectFromWorld(Component.literal("Vitrux self-test"));
+                // Not from inside this tick event: the modules still waiting for it would run with no player
+                mc.schedule(() -> mc.disconnectFromWorld(Component.literal("Vitrux self-test")));
             }
             case TITLE -> titleShot();
             case OPTIONS -> options();
@@ -674,6 +684,15 @@ public final class VitruxSelfTest {
         mc.options.renderDistance().set(originalRenderDistance);
         mc.options.broadcastOptions();
         originalRenderDistance = 0;
+    }
+
+    private void rememberPlayer() {
+        originalMode = mc.gameMode.getPlayerMode().getName();
+        originalX = mc.player.getX();
+        originalY = mc.player.getY();
+        originalZ = mc.player.getZ();
+        originalYaw = mc.player.getYRot();
+        originalPitch = mc.player.getXRot();
     }
 
     private void restorePlayer() {

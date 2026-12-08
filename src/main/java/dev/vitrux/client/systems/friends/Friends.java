@@ -7,6 +7,7 @@ package dev.vitrux.client.systems.friends;
 
 import com.mojang.util.UndashedUuid;
 import dev.vitrux.client.systems.System;
+import dev.vitrux.client.systems.config.Config;
 import dev.vitrux.client.systems.Systems;
 import dev.vitrux.client.utils.misc.NbtUtils;
 import dev.vitrux.client.utils.network.VitruxExecutor;
@@ -20,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+
+import static dev.vitrux.client.VitruxClient.mc;
 
 public class Friends extends System<Friends> implements Iterable<Friend> {
     private final List<Friend> friends = new ArrayList<>();
@@ -77,8 +80,14 @@ public class Friends extends System<Friends> implements Iterable<Friend> {
         return get(player) != null;
     }
 
+    /** In your own scoreboard team. */
+    public boolean isTeammate(Player player) {
+        return mc.player != null && player != mc.player && mc.player.isAlliedTo(player);
+    }
+
     public boolean shouldAttack(Player player) {
-        return !isFriend(player);
+        if (isFriend(player)) return false;
+        return !Config.get().ignoreTeammates.get() || !isTeammate(player);
     }
 
     public int count() {

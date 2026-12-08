@@ -25,6 +25,7 @@ public class MakeTextures {
         new Style("matcha-neko", 0x26301F, 0x14190F, 0xA8CC80, 0xF4F0E0, 0x4E6A34, 61),
         new Style("galaxy", 0x151033, 0x07061A, 0xAA92FF, 0xECE8FA, 0x3C2C78, 71),
         new Style("snowfall", 0x172A44, 0x0A111C, 0x96D0F4, 0xECF5FC, 0x2C5478, 83),
+        new Style("ember", 0x24140C, 0x0E0806, 0xE8743A, 0xF6E6D8, 0x6A2A12, 97),
     };
 
     static final int W = 1920, H = 1080;
@@ -169,7 +170,7 @@ public class MakeTextures {
         switch (s.id()) {
             case "ink-gold" -> study(g, s, font, random);
             case "night-teal" -> aquarium(g, s, random);
-            case "slate-red" -> workshop(g, s, font, random);
+            case "slate-red", "ember" -> workshop(g, s, font, random);
             case "matcha-neko" -> catCafe(g, s, random);
             case "galaxy" -> deepSky(g, s, random);
             case "snowfall" -> winter(g, s, random);
