@@ -5,10 +5,10 @@
   "fields": [
     {
       "name": "Stable version",
-      "value": "**1.0.6**\n- Joins 1.21.11 servers (ViaFabricPlus built in), and Seed X-ray works there too\n- Low latency mode: cuts the delay between a frame starting and the GPU finishing it\n- Seed X-ray finds long random seeds from desert pyramids and swamp huts\n- Mace Assist: best mace by real damage, late strike for the longest fall, shield break, wind charge launch\n- New HUD: top bar, keybinds, Spotify, combat stats\n- Discord account link and invite rewards"
+      "value": "**1.0.7**\n- In-game version switcher: pick 26.3 or 1.21.11 from the title screen or the top bar\n- Seed X-ray materials show the real ore texture\n- Tidier module screen: even columns, quieter headers and borders\n- Accounts and Proxies buttons sit next to ViaFabricPlus\n- Fixes a crash in Jesus when leaving a world"
     },
     {
-      "name": "In development: 1.0.7",
+      "name": "In development: 1.0.8",
       "value": "Work has just started. News will be posted here."
     },
     {

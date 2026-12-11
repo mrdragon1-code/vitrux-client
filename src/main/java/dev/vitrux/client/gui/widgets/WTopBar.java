@@ -7,6 +7,7 @@ package dev.vitrux.client.gui.widgets;
 
 import dev.vitrux.client.renderer.Renderer2D;
 import dev.vitrux.client.commands.commands.DiscordCommand;
+import dev.vitrux.client.utils.network.ViaCompat;
 import dev.vitrux.client.gui.renderer.GuiRenderer;
 import dev.vitrux.client.gui.tabs.Tab;
 import dev.vitrux.client.gui.tabs.TabScreen;
@@ -36,6 +37,8 @@ public abstract class WTopBar extends WHorizontalList {
             add(new WTopBarButton(tab));
         }
 
+        WVersionButton version = add(new WVersionButton()).widget();
+        version.tooltip = ViaCompat.switcherHint();
         add(new WDiscordButton()).widget().tooltip = "Join the Vitrux Discord server.";
     }
 
@@ -70,6 +73,39 @@ public abstract class WTopBar extends WHorizontalList {
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             double inset = pad() * 0.5;
             renderer.quad(x + inset, y + inset, width - inset * 2, height - inset * 2, GuiRenderer.VITRUX, getNameColor());
+        }
+    }
+
+    /** The game version spoken to servers: a click switches it, through ViaFabricPlus. */
+    protected class WVersionButton extends WPressable {
+        private String label = ViaCompat.chosenVersion();
+
+        @Override
+        protected void onCalculateSize() {
+            double pad = pad();
+            width = pad + theme.textWidth(label) + pad;
+            height = pad + theme.textHeight() + pad;
+        }
+
+        @Override
+        protected void onPressed(int button) {
+            if (!ViaCompat.canSwitch()) return;
+            label = ViaCompat.switchVersion();
+            tooltip = ViaCompat.switcherHint();
+            invalidate();
+        }
+
+        @Override
+        protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+            String chosen = ViaCompat.chosenVersion();
+            if (!chosen.equals(label)) {
+                label = chosen;
+                tooltip = ViaCompat.switcherHint();
+                invalidate();
+            }
+            double pad = pad();
+            highlight(renderer, this, pressed, mouseOver);
+            renderer.text(label, x + pad, y + pad, getNameColor(), false);
         }
     }
 

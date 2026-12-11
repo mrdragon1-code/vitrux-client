@@ -11,6 +11,7 @@ import dev.vitrux.client.systems.modules.Modules;
 import dev.vitrux.client.systems.modules.player.NameProtect;
 import dev.vitrux.client.systems.proxies.Proxies;
 import dev.vitrux.client.systems.proxies.Proxy;
+import dev.vitrux.client.utils.network.ViaCompat;
 import dev.vitrux.client.utils.render.color.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -99,13 +101,34 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
         int leftOffset  = sharingCorner && isAccounts  ? BUTTON_WIDTH + GAP : 0;
         int rightOffset = sharingCorner && !isAccounts ? BUTTON_WIDTH + GAP : 0;
 
-        switch (anchor) {
-            case TopRight    -> button.setPosition(this.width  - MARGIN - BUTTON_WIDTH - rightOffset, MARGIN);
-            case TopLeft     -> button.setPosition(MARGIN + leftOffset, MARGIN);
-            case BottomLeft  -> button.setPosition(MARGIN + leftOffset, this.height - MARGIN - BUTTON_HEIGHT);
-            case BottomRight -> button.setPosition(this.width  - MARGIN - BUTTON_WIDTH - rightOffset, this.height - MARGIN - BUTTON_HEIGHT);
-            default -> button.setPosition(this.width  - MARGIN - BUTTON_WIDTH - rightOffset, MARGIN); // Top right
+        // Next to the ViaFabricPlus button in the same corner: one row with its margin and even gaps
+        int margin = MARGIN;
+        if (anchor == vitrux$viaCorner()) {
+            margin = ViaCompat.VIA_BUTTON_MARGIN;
+            int viaRoom = ViaCompat.VIA_BUTTON_WIDTH + GAP;
+            if (anchor == Config.ButtonPosition.TopLeft || anchor == Config.ButtonPosition.BottomLeft) leftOffset += viaRoom;
+            else rightOffset += viaRoom;
         }
+
+        switch (anchor) {
+            case TopLeft     -> button.setPosition(margin + leftOffset, margin);
+            case BottomLeft  -> button.setPosition(margin + leftOffset, this.height - margin - BUTTON_HEIGHT);
+            case BottomRight -> button.setPosition(this.width  - margin - BUTTON_WIDTH - rightOffset, this.height - margin - BUTTON_HEIGHT);
+            default -> button.setPosition(this.width  - margin - BUTTON_WIDTH - rightOffset, margin); // Top right
+        }
+    }
+
+    @Unique
+    private static Config.@Nullable ButtonPosition vitrux$viaCorner() {
+        String corner = ViaCompat.multiplayerButtonCorner();
+        if (corner == null) return null;
+        return switch (corner) {
+            case "LEFT_TOP" -> Config.ButtonPosition.TopLeft;
+            case "RIGHT_TOP" -> Config.ButtonPosition.TopRight;
+            case "LEFT_BOTTOM" -> Config.ButtonPosition.BottomLeft;
+            case "RIGHT_BOTTOM" -> Config.ButtonPosition.BottomRight;
+            default -> null;
+        };
     }
 
     @Override

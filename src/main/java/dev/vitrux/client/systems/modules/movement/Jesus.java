@@ -195,6 +195,8 @@ public class Jesus extends Module {
         boolean bubbleColumn = isInBubbleColumn;
         isInBubbleColumn = false;
 
+        // Another handler of this tick may have left the world, as Auto Log does
+        if (mc.player == null) return;
         if (mc.player.isVisuallySwimming()) return;
         if (mc.player.isInWater() && !waterShouldBeSolid()) return;
         if (mc.player.isInLava() && !lavaShouldBeSolid()) return;

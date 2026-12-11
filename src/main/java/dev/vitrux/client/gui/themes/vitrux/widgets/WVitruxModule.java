@@ -25,7 +25,7 @@ import static dev.vitrux.client.VitruxClient.mc;
 public class WVitruxModule extends WPressable implements VitruxWidget {
     // Size of the switch, its knob, the room between it and the name, how far the knob draws out and the room of the
     // mark left of the name, before scaling
-    private static final double SWITCH_WIDTH = 28, SWITCH_HEIGHT = 16, KNOB = 12, GAP = 8, STRETCH = 4, MARK = 8;
+    private static final double SWITCH_WIDTH = 28, SWITCH_HEIGHT = 16, KNOB = 12, GAP = 8, STRETCH = 4;
 
     // Shapes copy their colour as they are queued, so one of each is enough for all the rows
     private static final Color ROW = new Color(), EDGE = new Color(), TRACK = new Color(), FACE = new Color(), DARK = new Color();
@@ -59,7 +59,7 @@ public class WVitruxModule extends WPressable implements VitruxWidget {
         // Measured at every layout: the face changes with the style
         titleWidth = theme.textWidth(title);
 
-        width = pad * 2 + theme.scale(MARK) + titleWidth + theme.scale(GAP + SWITCH_WIDTH) + pad * 2;
+        width = pad * 2 + titleWidth + theme.scale(GAP + SWITCH_WIDTH) + pad * 2;
         height = pad + theme.textHeight() + pad;
     }
 
@@ -91,9 +91,7 @@ public class WVitruxModule extends WPressable implements VitruxWidget {
 
         renderSwitch(renderer, switchX, switchY, switchWidth, switchHeight);
 
-        VitruxDecor.marker(renderer, theme, x + pad + theme.scale(2), y, height, switched);
-
-        double textX = x + pad * 2 + theme.scale(MARK);
+        double textX = x + pad * 2;
         double room = switchX - theme.scale(GAP) - textX;
 
         if (theme.moduleAlignment.get() == AlignmentX.Center) textX += room / 2 - titleWidth / 2;

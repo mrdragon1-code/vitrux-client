@@ -242,7 +242,7 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
     private void colorW(WTable table, ColorSetting setting) {
         WHorizontalList list = table.add(theme.horizontalList()).expandX().widget();
 
-        WQuad quad = list.add(theme.quad(setting.get())).widget();
+        WQuad quad = list.add(setting.swatch != null ? new WTextureSwatch(setting.get(), setting.swatch) : theme.quad(setting.get())).widget();
 
         WButton edit = list.add(theme.button(GuiRenderer.EDIT)).widget();
         edit.action = () -> mc.gui.setScreen(new ColorSettingScreen(theme, setting));

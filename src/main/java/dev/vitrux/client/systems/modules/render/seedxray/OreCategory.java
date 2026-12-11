@@ -5,6 +5,8 @@
 
 package dev.vitrux.client.systems.modules.render.seedxray;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -48,6 +50,14 @@ public enum OreCategory {
                 BASE_OF_BLOCK.put(block, isDeepslateVariant(block) ? Blocks.DEEPSLATE : category.baseBlock);
             }
         }
+    }
+
+    /** The block texture of the plain ore, shown in the colour swatch of the settings. */
+    public Identifier texture() {
+        String path = BuiltInRegistries.BLOCK.getKey(blocks[0]).getPath();
+        // Ancient debris has no single texture: its side is what you see when you mine it
+        if (this == ANCIENT_DEBRIS) path += "_side";
+        return Identifier.withDefaultNamespace("textures/block/" + path + ".png");
     }
 
     OreCategory(String settingName, String title, int rgb, Block baseBlock, Block... blocks) {

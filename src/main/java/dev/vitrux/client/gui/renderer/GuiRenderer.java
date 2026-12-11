@@ -21,6 +21,7 @@ import dev.vitrux.client.utils.PostInit;
 import dev.vitrux.client.utils.misc.Pool;
 import dev.vitrux.client.utils.render.RenderUtils;
 import dev.vitrux.client.utils.render.color.Color;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -49,7 +50,7 @@ public class GuiRenderer {
     public static GuiTexture DISCORD;
     public static GuiTexture PETAL;
     // Ornaments of the styles
-    public static GuiTexture FLOWER, HEART, BOW, EAR, SPRIG, DIAMOND, SEAL, FLOURISH, WAVE, BUBBLE, GLOW;
+    public static GuiTexture FLOWER, HEART, BOW, EAR, SPRIG, DIAMOND, SEAL, FLOURISH, BUBBLE, GLOW;
     public static GuiTexture PAW, LEAF, STAR, PLANET, SNOWFLAKE, ICICLE;
 
     public GuiTheme theme;
@@ -108,7 +109,6 @@ public class GuiRenderer {
         DIAMOND = addTexture(VitruxClient.identifier("textures/icons/gui/diamond.png"));
         SEAL = addTexture(VitruxClient.identifier("textures/icons/gui/seal.png"));
         FLOURISH = addTexture(VitruxClient.identifier("textures/icons/gui/flourish.png"));
-        WAVE = addTexture(VitruxClient.identifier("textures/icons/gui/wave.png"));
         BUBBLE = addTexture(VitruxClient.identifier("textures/icons/gui/bubble.png"));
         GLOW = addTexture(VitruxClient.identifier("textures/icons/gui/glow.png"));
         PAW = addTexture(VitruxClient.identifier("textures/icons/gui/paw.png"));
@@ -373,7 +373,7 @@ public class GuiRenderer {
         texts.add(getOp(textPool, x, y, color).set(text, title ? theme.titleTextRenderer() : theme.textRenderer(), title, alpha));
     }
 
-    public void texture(double x, double y, double width, double height, double rotation, Texture texture) {
+    public void texture(double x, double y, double width, double height, double rotation, AbstractTexture texture) {
         post(() -> {
             rTex.begin();
             rTex.texQuad(x, y, width, height, rotation, 0, 0, 1, 1, WHITE);

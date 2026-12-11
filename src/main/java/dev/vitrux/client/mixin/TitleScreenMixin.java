@@ -10,16 +10,20 @@ import dev.vitrux.client.VitruxClient;
 import dev.vitrux.client.commands.commands.DiscordCommand;
 import dev.vitrux.client.gui.VitruxBackdrop;
 import dev.vitrux.client.systems.config.Config;
+import dev.vitrux.client.utils.network.ViaCompat;
 import dev.vitrux.client.utils.player.TitleScreenCredits;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.LogoRenderer;
 import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -35,6 +39,19 @@ public abstract class TitleScreenMixin extends Screen {
     /** The Discord button takes the free place after the row of icon buttons. */
     @Inject(method = "init", at = @At("TAIL"))
     private void vitrux$addDiscordButton(CallbackInfo ci) {
+        // The game version switcher, top right under the credits: ViaFabricPlus speaks the chosen version to the next server
+        ViaCompat.applyPending();
+        Button version = Button.builder(vitrux$versionLabel(), button -> {
+                ViaCompat.switchVersion();
+                button.setMessage(vitrux$versionLabel());
+                button.setTooltip(Tooltip.create(Component.literal(ViaCompat.switcherHint())));
+            })
+            .bounds(width - 77, TitleScreenCredits.bottom() + 2, 74, 20)
+            .tooltip(Tooltip.create(Component.literal(ViaCompat.switcherHint())))
+            .build();
+        version.active = ViaCompat.canSwitch();
+        addRenderableWidget(version);
+
         if (!VitruxBackdrop.replacesMenus()) return;
 
         SpriteIconButton last = null;
@@ -50,6 +67,11 @@ public abstract class TitleScreenMixin extends Screen {
             .build();
         discord.setPosition(last.getX() + last.getWidth() + 4, last.getY());
         addRenderableWidget(discord);
+    }
+
+    @Unique
+    private static Component vitrux$versionLabel() {
+        return Component.literal("Ver. " + ViaCompat.chosenVersion());
     }
 
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/LogoRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IF)V"))

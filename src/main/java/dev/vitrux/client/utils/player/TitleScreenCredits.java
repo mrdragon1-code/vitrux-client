@@ -98,6 +98,12 @@ public class TitleScreenCredits {
         credits.add(credit);
     }
 
+    /** How far down the credit lines reach, so other things at the top right can sit below them. */
+    public static int bottom() {
+        if (credits.isEmpty()) init();
+        return 3 + credits.size() * (mc.font.lineHeight + 2);
+    }
+
     public static void render(GuiGraphicsExtractor graphics) {
         if (credits.isEmpty()) init();
 

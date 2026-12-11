@@ -49,7 +49,7 @@ public final class VitruxDecor {
                 renderer.rotatedQuad(x + width - theme.scale(12) - size, top, size, size, 18, GuiRenderer.EAR, tint(accent, 0.95));
             }
             case Kintsugi -> {
-                renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, radius + line, Renderer2D.ALL, line, tint(accent, 0.6));
+                border(renderer, theme, x, y, width, height);
 
                 double size = theme.scale(12);
                 Color color = tint(accent, 1);
@@ -59,11 +59,11 @@ public final class VitruxDecor {
                 renderer.rotatedQuad(x - line, y + height + line - size, size, size, 270, GuiRenderer.FLOURISH, color);
             }
             case Cosmos -> {
-                renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, radius + line, Renderer2D.ALL, line, tint(accent, 0.45));
+                border(renderer, theme, x, y, width, height);
                 sprite(renderer, GuiRenderer.STAR, x + theme.scale(2), y + height - theme.scale(2), theme.scale(9), tint(accent, 1));
             }
             case Frost -> {
-                renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, radius + line, Renderer2D.ALL, line, tint(theme.textColor.get(), 0.35));
+                border(renderer, theme, x, y, width, height);
 
                 // Icicles under the window: whole tiles, centred, between the corners
                 double size = theme.scale(14);
@@ -72,9 +72,7 @@ public final class VitruxDecor {
 
                 for (int i = 0; i < count; i++) renderer.quad(left + i * size, y + height, size, size, GuiRenderer.ICICLE, tint(accent, 0.75));
             }
-            case Aquarium -> {
-                renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, radius + line, Renderer2D.ALL, line, tint(accent, 0.55));
-            }
+            case Aquarium -> border(renderer, theme, x, y, width, height);
             default -> {
             }
         }
@@ -88,7 +86,6 @@ public final class VitruxDecor {
      */
     public static void header(GuiRenderer renderer, VitruxGuiTheme theme, double x, double y, double width, double height, double titleWidth, double open) {
         Color accent = theme.accentColor.get();
-        double line = theme.scale(1);
         double side = (width - titleWidth) / 2;
 
         switch (theme.skin()) {
@@ -113,49 +110,24 @@ public final class VitruxDecor {
                 underline(renderer, theme, x, y, width, height, open);
                 if (side > theme.scale(28)) sprite(renderer, GuiRenderer.SNOWFLAKE, x + side - theme.scale(12), y + height / 2, theme.scale(11), tint(accent, 1));
             }
-            case Kintsugi -> {
-                renderer.quad(x, y + height - line, width, line, accent);
-                renderer.quad(x + theme.scale(8), y + height - line * 4, width - theme.scale(16), line, tint(accent, 0.45));
-            }
-            case Aquarium -> {
-                // Whole waves only, centred, between the round corners
-                double size = theme.scale(12);
-                double inset = theme.windowRadius() / 2;
-                int count = (int) ((width - inset * 2) / size);
-                double left = x + (width - count * size) / 2;
-
-                for (int i = 0; i < count; i++) renderer.quad(left + i * size, y + height - size / 2 - line * 2, size, size, GuiRenderer.WAVE, tint(accent, 0.85));
-            }
+            case Kintsugi, Aquarium -> underline(renderer, theme, x, y, width, height, open);
             case Workshop -> {
                 double radius = theme.windowRadius();
                 renderer.quad(x, y + radius, theme.scale(4), height - radius * (open > 0 ? 1 : 2), accent);
-                if (open > 0) renderer.quad(x, y + height - line, width, line, tint(accent, 0.55));
+                underline(renderer, theme, x, y, width, height, open);
             }
         }
     }
 
+    /** A hairline under the title of an open window, faint so the headers stay quiet next to the switches. */
     private static void underline(GuiRenderer renderer, VitruxGuiTheme theme, double x, double y, double width, double height, double open) {
-        if (open > 0) renderer.quad(x, y + height - theme.scale(1), width, theme.scale(1), theme.accentColor.get());
+        if (open > 0) renderer.quad(x, y + height - theme.scale(1), width, theme.scale(1), tint(theme.accentColor.get(), 0.35 * open));
     }
 
-    /** The mark at the left of a module that is on. {@code on} grows from 0 to 1 as it is switched on. */
-    public static void marker(GuiRenderer renderer, VitruxGuiTheme theme, double x, double y, double height, double on) {
-        if (on <= 0) return;
-
-        Color accent = theme.accentColor.get();
-        double centerX = x + theme.scale(4), centerY = y + height / 2;
-
-        switch (theme.skin()) {
-            case Hanami -> sprite(renderer, GuiRenderer.HEART, centerX, centerY, theme.scale(8) * on, tint(accent, on));
-            case Kintsugi -> sprite(renderer, GuiRenderer.DIAMOND, centerX, centerY, theme.scale(8) * on, tint(accent, on));
-            case Neko -> sprite(renderer, GuiRenderer.PAW, centerX, centerY, theme.scale(9) * on, tint(accent, on));
-            case Cosmos -> sprite(renderer, GuiRenderer.STAR, centerX, centerY, theme.scale(10) * on, tint(accent, on));
-            case Frost -> sprite(renderer, GuiRenderer.SNOWFLAKE, centerX, centerY, theme.scale(10) * on, tint(accent, on));
-            case Aquarium -> sprite(renderer, GuiRenderer.CIRCLE, centerX, centerY, theme.scale(6) * on, tint(accent, on));
-            case Workshop -> renderer.quad(x, y + theme.scale(3), theme.scale(3), (height - theme.scale(6)) * on, tint(accent, on));
-            default -> {
-            }
-        }
+    /** A neutral hairline around a window: the colour of the style is kept for the switches. */
+    private static void border(GuiRenderer renderer, VitruxGuiTheme theme, double x, double y, double width, double height) {
+        double line = theme.scale(1);
+        renderer.roundedBorder(x - line, y - line, width + line * 2, height + line * 2, theme.windowRadius() + line, Renderer2D.ALL, line, tint(theme.textColor.get(), 0.1));
     }
 
     /** Radius of the track of a switch. */

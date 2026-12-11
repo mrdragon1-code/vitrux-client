@@ -10,6 +10,8 @@ import dev.vitrux.client.gui.GuiTheme;
 import dev.vitrux.client.gui.tabs.TabScreen;
 import dev.vitrux.client.gui.tabs.Tabs;
 import dev.vitrux.client.gui.utils.Cell;
+import dev.vitrux.client.gui.utils.WindowConfig;
+import dev.vitrux.client.gui.widgets.WWidget;
 import dev.vitrux.client.gui.widgets.containers.WContainer;
 import dev.vitrux.client.gui.widgets.containers.WSection;
 import dev.vitrux.client.gui.widgets.containers.WVerticalList;
@@ -254,6 +256,14 @@ public class ModulesScreen extends TabScreen {
 
             windows.add(createSearch(this));
 
+            // The windows open in their columns: a place dragged to lasts until the screen closes, so none ends up over another
+            for (WWindow window : windows) {
+                if (window.id == null) continue;
+                WindowConfig config = theme.getWindowConfig(window.id);
+                config.x = -1;
+                config.y = -1;
+            }
+
             refresh();
         }
 
@@ -274,36 +284,84 @@ public class ModulesScreen extends TabScreen {
 
         @Override
         protected void onCalculateWidgetPositions() {
+            if (cells.isEmpty()) return;
+
             double pad = theme.scale(4);
-            double h = theme.scale(40);
+            double screenWidth = getWindowWidth();
+            double screenHeight = getWindowHeight();
 
-            double x = this.x + pad;
-            double y = this.y;
-
+            // The search box has no column of its own: it sits on top of the last one
+            List<Cell<?>> columns = new ArrayList<>();
+            Cell<?> search = null;
             for (Cell<?> cell : cells) {
-                double windowWidth = getWindowWidth();
-                double windowHeight = getWindowHeight();
-
-                cell.width = cell.widget().width;
-                cell.height = cell.widget().height;
-
-                // A window that no longer fits in the row stays on screen, a step lower, over the end of it
-                if (x + cell.width > windowWidth) {
-                    x = Math.max(0, windowWidth - cell.width);
-                    y += h;
-                }
-                if (y > windowHeight) {
-                    y = windowHeight / 2.0 - cell.height / 2.0;
-                    if (y < 0) y = 0;
-                }
-
-                cell.x = x;
-                cell.y = y;
-
-                cell.alignWidget();
-
-                x += cell.width + pad;
+                if (cell.widget() == searchWindow) search = cell;
+                else columns.add(cell);
             }
+            if (columns.isEmpty()) {
+                columns.add(search);
+                search = null;
+            }
+
+            // Every window gets the width of the widest one, so the columns line up
+            double columnWidth = 0;
+            for (Cell<?> cell : cells) columnWidth = Math.max(columnWidth, cell.widget().width);
+
+            int perRow = Math.max(1, (int) ((screenWidth - pad) / (columnWidth + pad)));
+            int rows = (columns.size() + perRow - 1) / perRow;
+
+            // Long lists reach down to the help text at the bottom, or to the screen edge without it; short ones end where they end
+            double bottom = theme.modulesHelpText() ? theme.textHeight() * 2 + theme.scale(3) + theme.scale(8) : pad;
+            double top = y + pad;
+            // Rows share the height, so on a small screen with several rows the last one still shows
+            double rowHeight = Math.max(theme.scale(40), (screenHeight - top - bottom - pad * (rows - 1)) / rows);
+
+            double searchHeight = 0;
+            if (search != null) {
+                // At most half the column, so the list under it keeps room with many results
+                fit(search, columnWidth, rowHeight / 2);
+                searchHeight = search.widget().height + pad;
+            }
+
+            for (int i = 0; i < columns.size(); i++) {
+                Cell<?> cell = columns.get(i);
+                int row = i / perRow;
+                int inRow = Math.min(perRow, columns.size() - row * perRow);
+                double left = Math.max(0, Math.round((screenWidth - (inRow * columnWidth + (inRow - 1) * pad)) / 2));
+                double cellX = left + (i % perRow) * (columnWidth + pad);
+                double cellY = Math.round(top + row * (rowHeight + pad));
+                boolean underSearch = search != null && i == columns.size() - 1;
+
+                if (underSearch) {
+                    place(search, cellX, cellY);
+                    cellY += searchHeight;
+                }
+
+                fit(cell, columnWidth, rowHeight - (underSearch ? searchHeight : 0));
+                place(cell, cellX, cellY);
+            }
+        }
+
+        /** Sizes a window to the column width, with its list scrolling past the given height. */
+        private void fit(Cell<?> cell, double width, double height) {
+            WWidget widget = cell.widget();
+            if (widget instanceof WWindow window) {
+                double chrome = window.height - window.view.height;
+                double maxHeight = Math.max(theme.scale(40), height - chrome);
+                // The size pass already used this height unless the screen or the rows changed
+                if (maxHeight != window.view.maxHeight) {
+                    window.view.maxHeight = maxHeight;
+                    window.calculateSize();
+                }
+            }
+            widget.width = width;
+        }
+
+        private void place(Cell<?> cell, double cellX, double cellY) {
+            cell.x = cellX;
+            cell.y = cellY;
+            cell.width = cell.widget().width;
+            cell.height = cell.widget().height;
+            cell.alignWidget();
         }
     }
 }

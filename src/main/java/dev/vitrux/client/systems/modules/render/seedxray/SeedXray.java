@@ -322,6 +322,7 @@ public class SeedXray extends Module {
                 .name(category.settingName + "-color")
                 .description("Colour of " + category.title + " marks.")
                 .defaultValue(new SettingColor((category.rgb >> 16) & 0xFF, (category.rgb >> 8) & 0xFF, category.rgb & 0xFF, 255))
+                .swatch(category.texture())
                 .build()
             ));
 

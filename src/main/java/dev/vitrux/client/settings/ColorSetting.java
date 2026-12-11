@@ -8,6 +8,8 @@ package dev.vitrux.client.settings;
 import dev.vitrux.client.utils.render.color.Color;
 import dev.vitrux.client.utils.render.color.SettingColor;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -15,8 +17,16 @@ import java.util.function.Consumer;
 public class ColorSetting extends Setting<SettingColor> {
     private static final List<String> SUGGESTIONS = List.of("0 0 0 255", "225 25 25 255", "25 225 25 255", "25 25 225 255", "255 255 255 255");
 
+    /** A texture shown in the colour swatch, framed by the colour: the thing the colour stands for. */
+    public final @Nullable Identifier swatch;
+
     public ColorSetting(String name, String description, SettingColor defaultValue, Consumer<SettingColor> onChanged, Consumer<Setting<SettingColor>> onModuleActivated, IVisible visible) {
+        this(name, description, defaultValue, onChanged, onModuleActivated, visible, null);
+    }
+
+    public ColorSetting(String name, String description, SettingColor defaultValue, Consumer<SettingColor> onChanged, Consumer<Setting<SettingColor>> onModuleActivated, IVisible visible, @Nullable Identifier swatch) {
         super(name, description, defaultValue, onChanged, onModuleActivated, visible);
+        this.swatch = swatch;
     }
 
     @Override
@@ -62,13 +72,20 @@ public class ColorSetting extends Setting<SettingColor> {
     }
 
     public static class Builder extends SettingBuilder<Builder, SettingColor, ColorSetting> {
+        private @Nullable Identifier swatch;
+
         public Builder() {
             super(new SettingColor());
         }
 
         @Override
         public ColorSetting build() {
-            return new ColorSetting(name, description, defaultValue, onChanged, onModuleActivated, visible);
+            return new ColorSetting(name, description, defaultValue, onChanged, onModuleActivated, visible, swatch);
+        }
+
+        public Builder swatch(Identifier texture) {
+            this.swatch = texture;
+            return this;
         }
 
         @Override
